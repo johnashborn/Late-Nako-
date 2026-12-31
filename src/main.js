@@ -7,6 +7,8 @@ import { openStore } from './storage.js';
 import { createRenderer } from './render.js';
 import { createUi } from './ui.js';
 import { createAudio } from './audio.js';
+import { trackFor } from './music.js';
+import { startIntro, stepIntro } from './intro.js';
 import { openOperator } from './operator.js';
 import { download } from './dashboard.js';
 
@@ -21,6 +23,7 @@ function boot() {
   const LOST = 'Reconnect the controller<br><small>or press Enter to use the keyboard</small>';
   const UNSAVED = 'Old records are damaged. Press F2 to download them before playing.';
   let warning = null, notice = null, message = null, padInUse = null, jumpReleased = false;
+  let intro = null; // the opening scene, between choosing a place and the first screen
   let naming = null; // { stake, pad, place } while a paid player chooses; place is null until the name is done
 
   const store = openStore(localStorage, Date.now());
@@ -46,6 +49,7 @@ function boot() {
     if (!game.run) return;
     message = text;
     jumpReleased = false;
+    if (intro) intro = { ...intro, released: false }; // The press that ends the pause must not skip the scene.
   }
   if (game.run) pause(RESUME);
 
@@ -73,6 +77,7 @@ function boot() {
       message = null;
       padInUse = null;
       game.dispatch({ type: 'start', stake, name: cleanName(pad.text), level: levelOf(place) });
+      if (game.run) intro = startIntro();
     }
   }
   const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
@@ -140,16 +145,22 @@ function boot() {
       if (!input.jump) jumpReleased = true;
       else if (jumpReleased) { message = null; game.resume(); }
     }
-    if (!game.run) message = null;
+    if (!game.run) message = intro = null;
+    if (intro && !message) {
+      intro = stepIntro(intro, Math.max(0, time - last) / 1000, input.jump);
+      if (intro.done) { intro = null; game.resume(); } else intro.sounds.forEach(name => audio.play(name));
+    }
 
     const step = advance(accumulatorMs, Math.max(0, time - last));
     last = time;
     accumulatorMs = step.accumulatorMs;
-    if (!message) for (let i = 0; i < step.ticks; i++) game.tick(input);
+    if (!message && !intro) for (let i = 0; i < step.ticks; i++) game.tick(input);
 
-    const view = { session: game.session, layout: game.layout, run: game.run, hud: game.hud, ticks: game.ticks, naming, place: naming && naming.place !== null ? levelOf(naming.place) : null, message, warning: warning ?? notice };
+    const view = { intro, session: game.session, layout: game.layout, run: game.run, hud: game.hud, ticks: game.ticks, naming, place: naming && naming.place !== null ? levelOf(naming.place) : null, message, warning: warning ?? notice };
     renderer.draw(view);
     ui.update(view);
+    const { music, difficulty } = game.session.settings;
+    audio.music(music ? trackFor(view) : null, { extreme: (game.hud?.difficulty ?? difficulty) === 'extreme', quiet: message !== null });
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

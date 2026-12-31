@@ -1,7 +1,9 @@
+import { extreme3 } from './extreme3.js';
 import { slot, fake, pop, drop, mover, door } from './build.js';
 
 export const level3 = {
   name: 'Limestone Cave',
+  extreme: extreme3,
   slots: [
     slot({ gaps: [[8, 4], [17, 4]], spikes: [[13, 12, 1]] }, [
       [pop(15, 1, 13, 1, 8)],

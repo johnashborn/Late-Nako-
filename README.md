@@ -23,6 +23,8 @@ No internet is needed.
 
 After F8 or F9, the player enters a name of up to 12 letters, then picks a place or **Surprise me**, with the controller or the keyboard. The game starts, and is recorded, only when the place is confirmed. The traps change from game to game in every place.
 
+Every game opens with an 8-second scene of the student waking up late. Jump skips it, and the clock starts after it.
+
 - **Wrong key?** Press the other one while the name or place screen is open. The name stays.
 - **Player changed their mind?** Press F7 or Esc on the name or place screen. Nothing is recorded.
 
@@ -52,7 +54,7 @@ To change them, edit `PRIZES` in `src/config.js`.
 
 ## Leaderboard
 
-Players are ranked for the day. Those who reached the classroom come first, by lives left and then by fastest time. Everyone else follows, by the screen they reached and then by time. Pauses do not count. Each name appears once, with its best game. All three places, and ₱5 and ₱10 games, are ranked together.
+Players are ranked for the day. Those who reached the classroom come first, by lives left and then by fastest time. Everyone else follows, by the screen they reached and then by time. Pauses do not count. Each name appears once, with its best game. All three places, all difficulties, and ₱5 and ₱10 games, are ranked together.
 
 Two players who type the same name share one place, so ask for a nickname or an initial if a name is common.
 
@@ -74,17 +76,35 @@ The first time you press F2, F8 or F9, you choose a PIN. Do this before players 
 
 **Every game** lists each game with its name, place, payment, result, time and prize, newest first, so you can check a prize if you cleared the screen too early. **Refreshes** counts how often the page was reloaded during a game. Reloading restarts the current screen without costing a life, so a high number may mean someone was dodging deaths.
 
-**Settings** has the difficulty, which applies to the next game and never the current one, and **Export CSV**, which saves every game from every day to a spreadsheet file.
+**Settings** has the difficulty, which applies to the next game and never the current one, a switch for the music, and **Export CSV**, which saves every game from every day to a spreadsheet file.
 
 Games recorded before names were added count in the money totals but are not ranked.
 
 You lose money if the average prize is more than the average payment. Play-test for free first and watch the win rate.
+
+## Difficulty
+
+| Setting | What players face |
+|---|---|
+| Normal | Easy and medium traps |
+| Hard | Medium and hard traps |
+| Extreme | Its own 8 screens in each place, with everything below |
+
+Extreme adds:
+
+- **Birds** (bats in the cave) that dive at the student. The spot they will hit is marked half a second before.
+- **Boulders** that roll in. A sign at the edge of the screen says where from.
+- **Gravity fields.** Blue makes jumps float, purple makes the student heavy, green pushes upwards.
+- **Swinging bells** and **rulers that vanish**, then come back.
+
+Birds attack at different moments on every life, so a route cannot simply be memorised. While Extreme is on, the title screen says so, and prizes stay the same. Very few people will win on their first try. Play it for free first and decide if it suits your players.
 
 ## If something goes wrong
 
 - **Controller unplugged:** the game pauses. Plug it back in, press a button, then press jump.
 - **Page refreshed or laptop restarted:** the run continues from the screen the player had reached, with the same lives and traps.
 - **"Already open in another tab":** close the other copy. This one then starts by itself.
+- **No sound yet:** browsers stay silent until a key on the laptop is pressed. F8 or F9 is enough.
 - **Forgot the PIN:** press F12, open **Console**, paste this and press Enter, then refresh. It keeps your records.
 
   ```js
@@ -99,4 +119,6 @@ Edit the colours under `UNIFORM` in `src/theme.js`, then refresh.
 
 ## For developers
 
-Run `npm test` (needs Node 20 or newer, nothing to install). The tests prove every trap version can be beaten. After editing a level, `node tools/report.js 1` shows solver results for level 1.
+Run `npm test` (needs Node 20 or newer, nothing to install). The tests prove every trap version can be beaten. After editing a level, `node tools/report.js 1` shows solver results for level 1. After editing an Extreme screen, run `node tools/prove.js`: it finds a new winning route for whatever changed, for a player who needs 3 pixels to spare, and the tests replay the saved routes.
+
+The songs are plain data in `src/music.js`, and the opening scene is in `src/intro.js` (timing) and `src/intro-scene.js` (pictures).

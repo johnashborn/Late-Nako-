@@ -2,9 +2,9 @@ import { TILE as T } from './config.js';
 import { DANGER, GOLD } from './theme.js';
 import { glow, fade } from './backdrop.js';
 
-const INK = '#1a2036';
-const poly = (ctx, fill, ...points) => { ctx.fillStyle = fill; ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); };
-const box = (ctx, x, y, w, h, fill, r = 0) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+export const INK = '#1a2036';
+export const poly = (ctx, fill, ...points) => { ctx.fillStyle = fill; ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); };
+export const box = (ctx, x, y, w, h, fill, r = 0) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
 
 // Steel spikes with red tips. `rise` is 0 to 1; they are drawn at full height whenever they can hurt.
 export function drawSpikes(ctx, x, y, w, rise) {

@@ -52,3 +52,17 @@ test('a chosen place is always served, with traps still varying by seed', () => 
 test('without a choice the seed picks the place as before', () => {
   for (let seed = 0; seed < 20; seed++) assert.deepEqual(buildLayout(seed, 'hard', null), buildLayout(seed, 'hard'));
 });
+test('extreme serves its own screens and nothing else does', () => {
+  for (let seed = 0; seed < 60; seed++) {
+    const { levelIndex, segments } = buildLayout(seed, 'extreme');
+    segments.forEach((def, i) => assert.ok(LEVELS[levelIndex].extreme[i].variants.some(v => v.def === def)));
+    for (const d of ['normal', 'hard']) buildLayout(seed, d).segments.forEach(def => assert.ok(!def.traps.some(t => t.type === 'bird')));
+  }
+});
+test('birds change their flight between attempts, but not when the page is refreshed', () => {
+  const flight = (seed, attempt) => { const run = createRun(seed, 'extreme', 0, 0, attempt); return run.seg.traps.find(t => 'flight' in t).flight; };
+  let changed = 0;
+  for (let seed = 0; seed < 40; seed++) { assert.equal(flight(seed, 1), flight(seed, 1)); if (flight(seed, 0) !== flight(seed, 1)) changed++; }
+  assert.ok(changed > 20, `${changed} of 40`);
+  assert.equal(new Set(Array.from({ length: 40 }, (_, seed) => flight(seed, 0))).size, 4);
+});

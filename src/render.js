@@ -1,11 +1,13 @@
 import { TILE as T, COLS, ROWS } from './config.js';
 import { WIDTH as W, HEIGHT as H, PLAYER_W, PLAYER_H, MAX_RUN } from './sim/physics.js';
-import { doorBox } from './sim/traps.js';
+import { doorBox, BOULDER_R } from './sim/traps.js';
 import { PALETTES, DANGER, GOLD } from './theme.js';
 import { glow, paintSky, paintClouds, paintScenery } from './backdrop.js';
 import { drawAmbience, CLOUD_SPEED } from './ambience.js';
 import { paintTerrain, topOpen, bottomOpen, FRINGE_UP, FRINGE_DOWN } from './terrain.js';
 import { drawSpikes, drawRuler, drawDoor, looseBlock } from './props.js';
+import { drawBird, drawBoulder, drawBell, drawField, drawBlink } from './hazards.js';
+import { drawIntro } from './intro-scene.js';
 import { drawStudent } from './character.js';
 import { tileView, trapView } from './view.js';
 
@@ -91,12 +93,16 @@ export function createRenderer(canvas) {
   // Turns simulation events into particles and camera shake.
   function emit(events, run, layout) {
     const p = run.seg.player, x = p.x + PLAYER_W / 2, feet = p.y + PLAYER_H, pal = PALETTES[layout.levelIndex];
+    const { traps } = layout.segments[run.segmentIndex], rock = run.seg.traps.find((t, i) => traps[i]?.type === 'boulder' && t.phase === 'rolling');
     for (const e of events) {
       if (e === 'jump') { squash = -0.2; dust(5, x, feet); }
       if (e === 'land') { squash = 0.24; dust(7, x, feet); burst(3, x, feet, [pal.top, pal.topLight], 26); }
       if (e === 'spike') burst(10, x + 8, feet, ['#dfe6ff', '#ffffff', DANGER], 70);
       if (e === 'crumble') { burst(20, x, feet + 6, [pal.body[0], pal.edge, pal.top], 70, 'chunk'); dust(8, x, feet + 6); shake = Math.max(shake, 3); }
-      if (e === 'slam') { burst(12, x, feet, [pal.edge, pal.body[0]], 80, 'chunk'); dust(12, x, feet); shake = 7; }
+      if (e === 'slam' && rock?.phase === 'rolling') { dust(12, rock.x, rock.y + BOULDER_R); shake = Math.max(shake, 3); }
+      else if (e === 'slam') { burst(12, x, feet, [pal.edge, pal.body[0]], 80, 'chunk'); dust(12, x, feet); shake = 7; }
+      if (e === 'rumble') shake = Math.max(shake, 3);
+      if (e === 'smash') { const at = run.seg.traps.find(t => t.phase === 'smashed') ?? p; burst(18, at.x, at.y, [pal.edge, pal.body[0], pal.light], 90, 'chunk'); dust(10, at.x, at.y + BOULDER_R); shake = 5; }
       if (e === 'door') burst(14, track.doorX + 8, track.doorY + 16, [GOLD, '#ffffff'], 80);
       if (e === 'clear') burst(20, x, p.y, [GOLD, '#ffffff', pal.topLight], 90);
       if (e === 'death') {
@@ -124,12 +130,14 @@ export function createRenderer(canvas) {
     ctx.fillStyle = abyss;
     ctx.fillRect(0, 198, W, H - 198);
 
+    for (const d of def.traps) if (d.type === 'field') drawField(ctx, d, REDUCED ? 0 : time);
     def.traps.forEach((d, i) => {
       const live = seg.traps[i], v = trapView(d, live);
       if (d.type === 'popSpike' && v) {
         // Full height the moment they can hurt, so nobody dies to spikes they cannot see.
         drawSpikes(ctx, d.x, d.y, d.w, v.up ? 1 : 0.22);
       } else if (d.type === 'mover') drawRuler(ctx, live.x, live.y, d.w * T);
+      else if (d.type === 'blink') drawBlink(ctx, d, seg.tick);
     });
 
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (def.rows[y][x] === '^') drawSpikes(ctx, x, y, 1, 1);
@@ -167,7 +175,8 @@ export function createRenderer(canvas) {
         track.doorX += (b.x - track.doorX) * k;
         track.doorY += (b.y - track.doorY) * k;
         drawDoor(ctx, track.doorX, track.doorY, far > 2, time);
-      }
+      } else if (d.type === 'swing') drawBell(ctx, d, live);
+      else if (d.type === 'boulder') drawBoulder(ctx, d, live, time, pal);
     });
 
     if (seg.status !== 'dead') {
@@ -204,6 +213,11 @@ export function createRenderer(canvas) {
       drawStudent(ctx, { stride: 0, speed: 0, air: 1, time });
       ctx.restore();
     }
+  }
+
+  // Birds go over everything, so nothing can hide them.
+  function drawBirds({ layout, run }, time) {
+    layout.segments[run.segmentIndex].traps.forEach((d, i) => { if (d.type === 'bird') drawBird(ctx, run.seg.traps[i], time, layout.levelIndex === 2); });
   }
 
   function drawParticles(dt) {
@@ -258,10 +272,12 @@ export function createRenderer(canvas) {
     }
     ctx.drawImage(layer(`b${level}`, c => paintScenery(c, level)), 0, 0, W, H);
     drawAmbience(ctx, level, clock + 3);
-    if (view.run) world(view, time, view.message ? 0 : dt);
+    const ground = () => layer(`i${level}`, c => paintTerrain(c, IDLE_ROWS, level));
+    if (view.intro) drawIntro(ctx, view.intro.t, { layer, ground: ground(), still: REDUCED, shade: PALETTES[level].body[1] });
+    else if (view.run) world(view, time, view.message ? 0 : dt);
     else {
       ctx.fillStyle = 'rgba(8,10,28,.32)';
-      ctx.drawImage(layer(`i${level}`, c => paintTerrain(c, IDLE_ROWS, level)), 0, 0, W, H);
+      ctx.drawImage(ground(), 0, 0, W, H);
       ctx.beginPath(); ctx.ellipse(374, 225, 40, 4, 0, 0, 7); ctx.fill();
       ctx.save();
       ctx.translate(372, 225);
@@ -270,6 +286,7 @@ export function createRenderer(canvas) {
       ctx.restore();
     }
     drawParticles(view.message ? 0 : dt);
+    if (view.run && !view.intro) drawBirds(view, time);
     ctx.drawImage(layer(`v${level}`, c => paintVignette(c, PALETTES[level].body[1])), 0, 0, W, H);
     ctx.restore();
   }

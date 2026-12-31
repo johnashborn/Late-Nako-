@@ -1,7 +1,9 @@
+import { extreme2 } from './extreme2.js';
 import { slot, fake, pop, drop, mover, door } from './build.js';
 
 export const level2 = {
   name: 'Chocolate Hills',
+  extreme: extreme2,
   slots: [
     slot({ gaps: [[5, 3], [11, 3], [18, 4]] }, [
       [pop(15, 1, 12, 1, 10)],

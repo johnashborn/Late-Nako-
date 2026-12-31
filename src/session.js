@@ -1,10 +1,10 @@
 import { START_LIVES, STAKES, TICK_RATE, prizeFor } from './config.js';
 import { cleanName } from './name.js';
 
-export const DIFFICULTIES = ['normal', 'hard'];
+export const DIFFICULTIES = ['normal', 'hard', 'extreme'];
 
 export const newSession = () =>
-  ({ phase: 'idle', active: null, result: null, ledger: [], settings: { difficulty: 'normal', pin: null } });
+  ({ phase: 'idle', active: null, result: null, ledger: [], settings: { difficulty: 'normal', music: true, pin: null } });
 
 // Ends the active run and records it once.
 function settle(s, now, livesLeft, voided) {
@@ -62,6 +62,7 @@ export function reduce(s, action) {
     case 'clear': return s.phase === 'result' ? { ...s, phase: 'idle', result: null } : s;
     case 'setDifficulty':
       return DIFFICULTIES.includes(action.value) ? { ...s, settings: { ...s.settings, difficulty: action.value } } : s;
+    case 'setMusic': return { ...s, settings: { ...s.settings, music: action.value } };
     case 'rename': {
       const name = cleanName(action.to);
       return name ? editName(s, action, action.from, { name }) : s;

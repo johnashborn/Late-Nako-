@@ -37,6 +37,7 @@ export function openDashboard(root, { getSession, dispatch, close, rescue }) {
     act('rescue', rescue.run, `view-${view}`);
     act('rename-cancel', stopEditing, `view-${view}`);
     if (find('day')) find('day').onchange = e => { goTo(e.target.value); render('day'); };
+    if (find('music')) find('music').onchange = e => dispatch({ type: 'setMusic', value: e.target.checked });
     if (find('csv')) find('csv').onclick = () => download('late-na-ko-records.csv', `\ufeff${toCsv(getSession().ledger)}`, 'text/csv');
     root.querySelectorAll('[name=difficulty]').forEach(r => { r.onchange = () => dispatch({ type: 'setDifficulty', value: r.value }); });
 

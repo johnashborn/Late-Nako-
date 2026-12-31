@@ -112,3 +112,14 @@ test('the picture has the top 10 and no money', () => {
   assert.doesNotMatch(JSON.stringify(rows), /₱/);
 });
 test('dates read in full', () => assert.equal(dateLabel(DAY), 'December 31, 2026'));
+test('settings offer extreme and the music switch', () => {
+  const s = reduce(reduce(newSession(), { type: 'setDifficulty', value: 'extreme' }), { type: 'setMusic', value: false });
+  const html = page(s, { view: 'settings' });
+  assert.match(html, /value="extreme" checked/);
+  assert.match(html, /id="music"(?! checked)/);
+  assert.match(page(newSession(), { view: 'settings' }), /id="music" checked/);
+});
+test('the list of games says which ones were extreme', () => {
+  const games = [e('ANA', 1, 5), { ...e('JUN', 0, 0), difficulty: 'extreme' }];
+  assert.equal([...page(withRuns(...games), { view: 'games' }).matchAll(/Extreme/g)].length, 1);
+});

@@ -17,6 +17,7 @@ table { width: 100%; border-collapse: collapse; }
 .idle th:first-child { text-align: left; font-weight: 400; }
 .idle thead th { font-size: .85em; font-weight: 400; color: #c6cee4; }
 .idle td { font-size: 1.6em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.idle .extreme { margin: .7em 0 1em; padding: .4em .8em; border-radius: .5em; background: var(--danger); color: var(--ink); font-weight: 700; }
 .idle .pay { margin-top: 1.2em; font-size: 1.35em; font-weight: 700; }
 .keys { margin-top: .4em; color: #c6cee4; }
 
@@ -51,6 +52,10 @@ table { width: 100%; border-collapse: collapse; }
 .places { display: grid; gap: .45em; margin: .8em 0 .7em; font-size: 1.45em; font-weight: 700; }
 .places span { padding: .4em .8em; border-radius: .4em; background: #ffffff1f; }
 .places span.on { background: var(--gold); color: var(--ink); }
+
+.intro { position: absolute; inset: 4% 3%; text-align: center; }
+.intro p { display: inline-block; padding: .4em 1em; border-radius: .5em; background: #10172ceb; font-size: 1.9em; font-weight: 700; }
+.intro small { position: absolute; right: 0; bottom: 0; padding: .3em .8em; border-radius: .5em; background: #10172cb3; font-size: 1.05em; }
 
 .result { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: #10172cd6; }
 .result .heart { width: 3.2em; }
@@ -100,10 +105,10 @@ table { width: 100%; border-collapse: collapse; }
 .day { display: flex; gap: 6px; }
 .dash input[type=date], #rename { padding: 6px 10px; font: inherit; color: inherit; background: none; border: 1px solid #10172c80; border-radius: 6px; }
 .dash h3, .dash figcaption, .dash legend { margin-bottom: 14px; font-size: 18px; font-weight: 700; }
-.alert, .now { padding: 12px 16px; border-radius: 8px; }
-.alert { background: #ffe3e5; }
-.now { background: #fff3c4; }
-.alert button, .now button { margin-left: 10px; }
+.dash :is(.alert, .now) { padding: 12px 16px; border-radius: 8px; }
+.dash .alert { background: #ffe3e5; }
+.dash .now { background: #fff3c4; }
+.dash :is(.alert, .now) button { margin-left: 10px; }
 #operator .dash :is(.alert, .now) button { color: #fff; background: var(--ink); }
 .none { font-size: 24px; font-weight: 700; }
 
@@ -164,6 +169,7 @@ table { width: 100%; border-collapse: collapse; }
 .settings :is(fieldset, legend) { padding: 0; border: 0; }
 .settings label { display: flex; gap: 12px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--line); cursor: pointer; }
 .settings label b { display: block; }
+.settings h3:not(:first-child) { margin-top: 34px; }
 .settings p { max-width: 46ch; margin-bottom: 16px; }
 
 @media (min-width: 1700px) { .dash { --zoom: 1.25; } }

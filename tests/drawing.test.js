@@ -23,6 +23,9 @@ globalThis.document = { createElement: () => ({ getContext: () => recorder().ctx
 
 const { paintTerrain, FRINGE_UP, FRINGE_DOWN } = await import('../src/terrain.js');
 const { drawSpikes, drawRuler, drawDoor, looseBlock } = await import('../src/props.js');
+const { drawBird, drawBoulder, drawBell, drawField, drawBlink } = await import('../src/hazards.js');
+const { drawIntro } = await import('../src/intro-scene.js');
+const { createSegment, stepSegment } = await import('../src/sim/segment.js');
 const { drawStudent } = await import('../src/character.js');
 const { paintSky, paintClouds, paintScenery, paintBackdrop } = await import('../src/backdrop.js');
 const { drawAmbience } = await import('../src/ambience.js');
@@ -44,7 +47,7 @@ test('the ground is painted the same way every time, so it cannot hint at a trap
 });
 
 test('every screen of every place can be painted', () => {
-  LEVELS.forEach((level, i) => level.slots.forEach(slot => slot.variants.forEach(({ def }) => record(c => paintTerrain(c, def.rows, i)))));
+  LEVELS.forEach((level, i) => [...level.slots, ...level.extreme].forEach(slot => slot.variants.forEach(({ def }) => record(c => paintTerrain(c, def.rows, i)))));
 });
 
 // When a trap moves the ground it is copied tile by tile. Anything drawn further out would be cut off.
@@ -81,4 +84,39 @@ test('the student, the door, the scenery and what moves in it can be drawn at an
     for (const paint of [paintSky, paintClouds, paintScenery, paintBackdrop]) record(c => paint(c, level));
     for (const t of [0, 0.5, 7.3, 61, 3600, 40000]) record(c => drawAmbience(c, level, t));
   }
+});
+
+const DRAW = { bird: (c, d, live, seg, level) => drawBird(c, live, seg.tick / 60, level === 2), boulder: (c, d, live, seg, level) => drawBoulder(c, d, live, seg.tick / 60, PALETTES[level]), swing: (c, d, live) => drawBell(c, d, live), field: (c, d, live, seg) => drawField(c, d, seg.tick / 60), blink: (c, d, live, seg) => drawBlink(c, d, seg.tick) };
+test('every Extreme hazard can be drawn at every moment', () => {
+  LEVELS.forEach((level, n) => level.extreme.forEach(({ variants: [{ def }] }) => {
+    let seg = createSegment(def);
+    for (let t = 0; t < 420 && seg.status === 'playing'; t++) {
+      seg = stepSegment(def, seg, { left: false, right: t % 90 < 30, jump: t % 50 < 12 });
+      def.traps.forEach((d, i) => { if (DRAW[d.type]) record(c => DRAW[d.type](c, d, seg.traps[i], seg, n)); });
+    }
+  }));
+});
+
+test('a bird marks the spot it will hit before it dives, and not while it hovers', () => {
+  const live = { phase: 'warn', t: 10, dir: 1, x: 100, y: 64, tx: 200, ty: 180 };
+  const marked = l => record(c => drawBird(c, l, 1, false)).some(([name, a]) => name === 'arc' && a[0] === 200 && a[1] === 180);
+  assert.deepEqual([live, { ...live, phase: 'dive' }, { ...live, phase: 'hover' }].map(marked), [true, true, false]);
+});
+
+test('a boulder outside the screen is announced at the edge before it rolls in', () => {
+  const def = { type: 'boulder', x: 31, y: 12, dir: -1, speed: 2, delay: 40 };
+  const shown = live => record(c => drawBoulder(c, def, live, 1, PALETTES[0])).length > 0;
+  assert.equal(shown({ phase: 'idle', t: -1, x: 496, y: 198 }), false);
+  assert.equal(shown({ phase: 'idle', t: 3, x: 496, y: 198 }), true);
+});
+
+test('a vanishing ruler looks solid exactly while it holds, and flickers before it goes', () => {
+  const def = { type: 'blink', x: 5, y: 12, w: 3, on: 100, off: 60, start: 0 };
+  const look = tick => { const log = record(c => drawBlink(c, def, tick)); return [log.some(([n, a]) => n === 'globalAlpha' && a < 1), log.some(([n]) => n === 'strokeRect')]; };
+  assert.deepEqual([10, 82, 110].map(look), [[false, false], [true, false], [false, true]]);
+});
+
+test('the opening scene can be drawn at every moment, also without motion', () => {
+  const layer = (key, paint) => { record(paint); return {}; };
+  for (const still of [false, true]) for (let t = 0; t < 8.05; t += 0.05) record(c => drawIntro(c, t, { layer, ground: {}, still }));
 });

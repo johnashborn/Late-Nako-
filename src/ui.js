@@ -5,13 +5,14 @@ import { payoutRows, resultText, deathText, escapeHtml, heartsHtml as hearts } f
 import { formatTime } from './leaderboard.js';
 import { KEYS, MAX_NAME, cleanName } from './name.js';
 import { PLACES } from './place.js';
+import { introCaption } from './intro.js';
 
 // Everything here is built from numbers and fixed text, except player names, which are escaped.
-function idleHtml() {
+function idleHtml({ session: { settings: { difficulty } } }) {
   const rows = payoutRows().map(r =>
     `<tr><th scope="row">${hearts(r.lives)}<span class="sr">${r.lives} ${r.lives === 1 ? 'life' : 'lives'} left</span></th>${r.prizes.map(p => `<td>₱${p}</td>`).join('')}</tr>`).join('');
   return `<div class="idle"><h1>${GAME_TITLE}</h1>
-    <p class="tag">Get to class. Everything is trying to stop you.</p>
+    ${difficulty === 'extreme' ? '<p class="extreme">Extreme: birds, boulders and broken gravity</p>' : '<p class="tag">Get to class. Everything is trying to stop you.</p>'}
     <table><thead><tr><th scope="col">Lives left at the door</th>${STAKES.map(s => `<th scope="col">Pay ₱${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     <p class="pay">Pay the operator to play</p>
     <p class="keys">Stick or arrows to move. A or Space to jump.</p></div>`;
@@ -30,9 +31,9 @@ function nameHtml({ naming: { stake, pad } }) {
     <p class="keys">Stick or d-pad to choose, A to press. Or type the name and press Enter.</p></div>`;
 }
 
-function placeHtml({ naming: { stake, pad, place } }) {
+function placeHtml({ session: { settings: { difficulty } }, naming: { stake, pad, place } }) {
   const options = PLACES.map((name, i) => `<span class="${i === place ? 'on' : ''}">${name}</span>`).join('');
-  return `<div class="picking"><span class="sr" role="status">${PLACES[place]}</span><h2>Where to, ${escapeHtml(cleanName(pad.text))}?</h2><p>₱${stake} game. Every place has ${SCREENS} screens and the same prizes.</p>
+  return `<div class="picking"><span class="sr" role="status">${PLACES[place]}</span><h2>Where to, ${escapeHtml(cleanName(pad.text))}?</h2><p>₱${stake} game${difficulty === 'extreme' ? ' on Extreme' : ''}. Every place has ${SCREENS} screens and the same prizes.</p>
     <div class="places">${options}</div>
     <p class="keys">Stick or d-pad to choose, A to start. Or use the arrow keys and Enter.</p></div>`;
 }
@@ -40,8 +41,10 @@ function placeHtml({ naming: { stake, pad, place } }) {
 function hudHtml({ hud, layout, run, ticks }) {
   const dots = layout.segments.map((_, i) => `<b class="${i < run.segmentIndex ? 'done' : i === run.segmentIndex ? 'now' : ''}"></b>`).join('');
   return `<div class="hud"><div class="lives" aria-label="${hud.lives} lives left">${hearts(hud.lives)}</div>
-    <div class="route"><span>${LEVELS[layout.levelIndex].name}</span><div>${dots}</div></div><div class="player">${hud.name ? `<span>${escapeHtml(hud.name)}</span>` : ''}<time>${formatTime(ticks)}</time><b>₱${hud.stake}</b></div></div>${run.status === 'dead' ? `<div class="died" role="alert">${deathText(hud.lives)}</div>` : ''}`;
+    <div class="route"><span>${LEVELS[layout.levelIndex].name}${hud.difficulty === 'extreme' ? ', Extreme' : ''}</span><div>${dots}</div></div><div class="player">${hud.name ? `<span>${escapeHtml(hud.name)}</span>` : ''}<time>${formatTime(ticks)}</time><b>₱${hud.stake}</b></div></div>${run.status === 'dead' ? `<div class="died" role="alert">${deathText(hud.lives)}</div>` : ''}`;
 }
+
+const introHtml = ({ intro, layout }) => `<div class="intro"><p role="status">${introCaption(intro.t, layout.levelIndex)}</p><small>Press jump to skip</small></div>`;
 
 function resultHtml({ session }) {
   const { title, detail } = resultText(session.result), won = session.result.prize > 0;
@@ -53,7 +56,7 @@ export function createUi(root) {
   let shown = '';
   return {
     update(view) {
-      let html = view.run ? hudHtml(view) : view.session.phase === 'result' ? resultHtml(view) : !view.naming ? idleHtml() : view.naming.place === null ? nameHtml(view) : placeHtml(view);
+      let html = view.intro ? introHtml(view) : view.run ? hudHtml(view) : view.session.phase === 'result' ? resultHtml(view) : !view.naming ? idleHtml(view) : view.naming.place === null ? nameHtml(view) : placeHtml(view);
       if (view.message) html += `<div class="message" role="alert">${view.message}</div>`;
       if (view.warning) html += `<div class="warning" role="alert">${view.warning}</div>`;
       if (html !== shown) root.innerHTML = shown = html;

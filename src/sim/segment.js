@@ -1,8 +1,17 @@
 import { TILE, COLS, ROWS } from '../config.js';
-import { WIDTH, HEIGHT, PLAYER_W, PLAYER_H, COYOTE, applyInput, moveX, moveY, overlaps, playerBox, hurtBox } from './physics.js';
-import { initTrap, updateTrap, moverPos, doorBox, spikeBox } from './traps.js';
+import { WIDTH, HEIGHT, PLAYER_W, PLAYER_H, COYOTE, GRAVITY, applyInput, moveX, moveY, overlaps, playerBox, hurtBox } from './physics.js';
+import { initTrap, updateTrap, moverPos, blinkOn, doorBox, spikeBox } from './traps.js';
 
-export function createSegment(def) {
+// Gravity inside each kind of field. Normal is GRAVITY.
+const FIELDS = { light: 0.15, heavy: 0.62, lift: -0.3 };
+function gravityAt(def, p) {
+  const x = (p.x + PLAYER_W / 2) / TILE, y = (p.y + PLAYER_H / 2) / TILE;
+  const f = def.traps.find(d => d.type === 'field' && x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h);
+  return f ? FIELDS[f.kind] : GRAVITY;
+}
+
+// `roll` picks which flight the birds follow on this attempt.
+export function createSegment(def, roll = 0) {
   return {
     tick: 0,
     status: 'playing',
@@ -12,7 +21,7 @@ export function createSegment(def) {
     jumpHeld: false,
     riding: -1,
     player: { x: TILE + 3, y: 13 * TILE - PLAYER_H, vx: 0, vy: 0, grounded: true },
-    traps: def.traps.map(initTrap),
+    traps: def.traps.map(d => initTrap(d, roll)),
   };
 }
 
@@ -48,6 +57,10 @@ export function stepSegment(def, prev, input) {
       const next = moverPos(d, st.tick);
       platforms.push({ x: next.x, w: d.w * TILE, top: next.y, prevTop: live.y, dx: next.x - live.x });
       Object.assign(live, next);
+    } else if (d.type === 'blink') {
+      // A vanished ruler keeps its place in the list, out of reach, so `riding` still points at the right one.
+      live.on = blinkOn(d, st.tick);
+      platforms.push({ x: live.on ? d.x * TILE : -9999, w: d.w * TILE, top: d.y * TILE, prevTop: d.y * TILE, dx: 0 });
     } else if (d.type === 'fallCeiling' && live.phase === 'landed') {
       blocks.push({ x: d.x * TILE, y: live.y, w: d.w * TILE, h: d.h * TILE });
     }
@@ -61,7 +74,7 @@ export function stepSegment(def, prev, input) {
     m.prevTop = m.top;
   }
 
-  applyInput(st, input, events);
+  applyInput(st, input, events, gravityAt(def, p));
   moveX(p, p.vx, isSolid, blocks);
   const door = def.traps.findIndex(d => d.type === 'door');
   if (door >= 0 && p.x > WIDTH - PLAYER_W) { p.x = WIDTH - PLAYER_W; p.vx = 0; }
@@ -72,7 +85,7 @@ export function stepSegment(def, prev, input) {
   } else if (st.coyote > 0) st.coyote--;
 
   let dead = p.y > HEIGHT || touchesSpikes(def, p);
-  def.traps.forEach((d, i) => { if (updateTrap(d, st.traps[i], p, isSolid, events)) dead = true; });
+  def.traps.forEach((d, i) => { if (updateTrap(d, st.traps[i], p, isSolid, events, st.tick)) dead = true; });
 
   const cleared = door >= 0
     ? overlaps(playerBox(p), doorBox(def.traps[door], st.traps[door]))

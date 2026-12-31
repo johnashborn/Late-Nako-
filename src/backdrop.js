@@ -33,7 +33,7 @@ function crown(c, x, y, rx, ry, tones, rng) {
     }
   });
 }
-function tree(c, x, base, h, tones, rng, spread = 0.62) {
+export function tree(c, x, base, h, tones, rng, spread = 0.62) {
   c.strokeStyle = '#6b5247';
   c.lineCap = 'round';
   for (const [dx, top, width] of [[0, 0.75, h * 0.075], [-h * 0.2, 0.72, h * 0.04], [h * 0.2, 0.74, h * 0.04]]) {
@@ -49,7 +49,7 @@ function treeLine(c, base, size, tones, rng) {
   for (let x = -8; x < W + size; x += size * 0.9) crown(c, x + rng.int(6), base - size * 0.32, size * between(rng, 0.55, 0.8), size * between(rng, 0.4, 0.62), tones, rng);
 }
 
-function palm(c, x, base, h, trunk, leaf, lit) {
+export function palm(c, x, base, h, trunk, leaf, lit) {
   const tx = x + h * 0.16, ty = base - h;
   c.lineCap = 'round';
   c.strokeStyle = trunk;

@@ -11,10 +11,10 @@ export function createGame({ session, onSave, now, newSeed, onEvents = () => {} 
   let layout = null, run = null, hud = null, deadFor = 0, ticks = 0;
 
   function begin() {
-    const { seed, difficulty, lives, stake, screen = 0, name = '', level = null } = session.active;
+    const { seed, difficulty, lives, stake, screen = 0, name = '', level = null, deaths = [] } = session.active;
     layout ??= buildLayout(seed, difficulty, level);
-    run = createRun(seed, difficulty, screen, level);
-    hud = { lives, stake, name };
+    run = createRun(seed, difficulty, screen, level, deaths.length);
+    hud = { lives, stake, name, difficulty };
     ticks = session.active.ticks ?? 0;
     deadFor = 0;
     gate.reset();

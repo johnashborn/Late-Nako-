@@ -1,6 +1,7 @@
 import { TILE } from '../src/config.js';
-import { MAX_RUN, WIDTH, PLAYER_W } from '../src/sim/physics.js';
-import { createSegment, stepSegment } from '../src/sim/segment.js';
+import { MAX_RUN, WIDTH, PLAYER_W, PLAYER_H, overlaps, hurtBox } from '../src/sim/physics.js';
+import { createSegment, stepSegment, solidAt } from '../src/sim/segment.js';
+import { spikeBox, birdBox, boulderBox, bellBox } from '../src/sim/traps.js';
 
 const HOLD = 6;
 const ACTIONS = [];
@@ -12,18 +13,64 @@ function keyFor(def, st, grid) {
   const p = st.player;
   let k = `${Math.round(p.x / grid)},${Math.round(p.y / grid)},${Math.round(p.vx * 4 / grid)},${Math.round(p.vy * 4 / grid)},`
     + `${p.grounded ? 1 : 0}${st.jumpHeld ? 1 : 0}${st.coyote}${st.buffer}${st.riding}`;
-  def.traps.forEach((d, i) => {
+  for (const [i, d] of def.traps.entries()) {
     const t = st.traps[i];
     if (d.type === 'mover') k += `|${st.tick % d.period}`;
     else if (d.type === 'fakeFloor') k += `|${t.gone ? 'g' : t.t}`;
     else if (d.type === 'popSpike') k += `|${t.up ? 'u' : t.t}`;
+    else if (d.type === 'swing') k += `|${st.tick % d.period}`;
+    else if (d.type === 'blink') k += `|${(st.tick + d.start) % (d.on + d.off)}`;
+    else if (d.type === 'boulder') k += `|${t.phase === 'gone' && !d.every ? 'g' : t.t}`;
+    else if (d.type === 'bird') k += `|${t.phase}${t.t},${t.dive}${t.phase === 'hover' ? '' : `,${Math.round(t.tx / grid)},${Math.round(t.ty / grid)}`}`;
+    else if (d.type === 'field') continue;
     else if (d.type === 'fallCeiling') k += `|${t.phase === 'idle' ? t.t : t.phase + t.y}`;
     else k += `|${t.hop}`;
-  });
+  }
   return k;
 }
 
-// Finds one input per tick that clears the segment, or null. `grid` rounds positions;
+const HURTS = {
+  popSpike: (d, t) => t.up && spikeBox(d.x, d.y, d.w),
+  fallCeiling: (d, t) => t.phase === 'falling' && { x: d.x * TILE, y: t.y, w: d.w * TILE, h: d.h * TILE },
+  bird: (d, t) => t.phase === 'dive' && birdBox(t),
+  boulder: (d, t) => t.phase === 'rolling' && boulderBox(t),
+  swing: (d, t) => bellBox(t),
+};
+// Whether a step was too close for a person: within `margin` px of something deadly, landing with less than
+// `margin` px of foot on the ledge, or jumping after already walking off it.
+function tooClose(def, prev, st, margin) {
+  const p = st.player, body = hurtBox(p), foot = Math.round((p.y + PLAYER_H) / TILE);
+  if (st.events.includes('jump') && !prev.player.grounded) return true;
+  const near = b => overlaps(body, { x: b.x - margin, y: b.y - margin / 2, w: b.w + margin * 2, h: b.h + margin });
+  for (let x = 0; x < def.rows[0].length; x++) for (const y of [foot - 1, foot]) if (def.rows[y]?.[x] === '^' && near(spikeBox(x, y, 1))) return true;
+  if (def.traps.some((d, i) => { const b = HURTS[d.type]?.(d, st.traps[i]); return b && near(b); })) return true;
+  if (prev.player.grounded || !p.grounded) return false;
+  let held = 0;
+  const under = (x, w) => { held += Math.max(0, Math.min(p.x + PLAYER_W, x + w) - Math.max(p.x, x)); };
+  for (const x of [Math.floor(p.x / TILE), Math.floor(p.x / TILE) + 1]) if (solidAt(def, st.traps, x, foot)) under(x * TILE, TILE);
+  def.traps.forEach((d, i) => {
+    const t = st.traps[i];
+    if (d.type === 'mover' && st.riding >= 0) under(t.x, d.w * TILE);
+    if (d.type === 'blink' && st.riding >= 0 && t.on) under(d.x * TILE, d.w * TILE);
+    if (d.type === 'fallCeiling' && t.phase === 'landed' && Math.abs(t.y - p.y - PLAYER_H) < 1) under(d.x * TILE, d.w * TILE);
+  });
+  return held < margin;
+}
+
+// Plays a saved route and says whether it clears the screen with `margin` px to spare all the way.
+export function isProof(def, inputs, { margin = 0, roll = 0 } = {}) {
+  let st = createSegment(def, roll);
+  for (const input of inputs) {
+    const prev = st;
+    st = stepSegment(def, st, input);
+    if (st.status === 'playing' && margin > 0 && tooClose(def, prev, st, margin)) return false;
+    if (st.status !== 'playing') break;
+  }
+  return st.status === 'cleared';
+}
+
+// Finds one input per tick that clears the segment, or null. `margin` above 0 plays like a person who needs
+// that many pixels to spare; `roll` picks the birds' flight. `grid` rounds positions;
 // a `weight` above 1 favours progress over the shortest route and searches far less.
 // Only the last pass, fine and without a node limit, can call a segment impossible.
 export function solve(def, options = {}) {
@@ -50,7 +97,7 @@ function estimator(def) {
   };
 }
 
-function search(def, { grid, weight, maxNodes, maxTicks = 1200, budgetMs = Infinity, start = createSegment(def) }) {
+function search(def, { grid, weight, maxNodes, maxTicks = 1200, budgetMs = Infinity, margin = 0, roll = 0, start = createSegment(def, roll) }) {
   const remaining = estimator(def), began = performance.now();
   let count = 0;
   const buckets = [];
@@ -66,8 +113,14 @@ function search(def, { grid, weight, maxNodes, maxTicks = 1200, budgetMs = Infin
       if (node.st.status === 'cleared') return unwind(node);
       for (const action of ACTIONS) {
         let st = node.st, ticks = 0;
-        while (ticks < HOLD && st.status === 'playing') { st = stepSegment(def, st, action); ticks++; }
-        if (st.status === 'dead' || st.tick > maxTicks) continue;
+        let close = false;
+        while (ticks < HOLD && st.status === 'playing' && !close) {
+          const prev = st;
+          st = stepSegment(def, st, action);
+          ticks++;
+          close = margin > 0 && st.status === 'playing' && tooClose(def, prev, st, margin);
+        }
+        if (close || st.status === 'dead' || st.tick > maxTicks) continue;
         const key = st.status === 'cleared' ? null : keyFor(def, st, grid);
         if (key !== null) {
           if (seen.has(key)) continue;

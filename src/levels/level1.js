@@ -1,7 +1,9 @@
+import { extreme1 } from './extreme1.js';
 import { slot, fake, pop, drop, mover, door } from './build.js';
 
 export const level1 = {
   name: 'Campus Walk',
+  extreme: extreme1,
   slots: [
     slot({ gaps: [[12, 3]] }, [
       [pop(16, 2, 13, 2, 8)],

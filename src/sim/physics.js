@@ -8,6 +8,7 @@ export const GRAVITY = 0.35;
 export const JUMP_V = -6.2;
 export const JUMP_CUT = -2.5;
 export const MAX_FALL = 7;
+export const MAX_LIFT = 2.6; // Rising speed inside a lift field.
 export const COYOTE = 5;
 export const BUFFER = 6;
 export const WIDTH = COLS * TILE;
@@ -45,20 +46,21 @@ export function moveX(p, dx, isSolid, blocks) {
 }
 
 // Updates velocity from input. `st` holds the coyote, buffer and jumpHeld timers.
-export function applyInput(st, input, events) {
+// `gravity` is negative inside a lift field.
+export function applyInput(st, input, events, gravity = GRAVITY) {
   const p = st.player;
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   p.vx = approach(p.vx, dir * MAX_RUN, ACCEL);
   if (input.jump && !st.jumpHeld) st.buffer = BUFFER;
   else if (st.buffer > 0) st.buffer--;
   st.jumpHeld = input.jump;
-  p.vy = Math.min(p.vy + GRAVITY, MAX_FALL);
+  p.vy = gravity < 0 && p.vy <= 0 ? Math.max(p.vy + gravity, Math.min(p.vy, -MAX_LIFT)) : Math.min(p.vy + gravity, MAX_FALL);
   if (st.buffer > 0 && st.coyote > 0) {
-    p.vy = JUMP_V + GRAVITY;
+    p.vy = JUMP_V + gravity;
     st.buffer = 0;
     st.coyote = 0;
     events.push('jump');
-  } else if (!input.jump && p.vy < JUMP_CUT) {
+  } else if (!input.jump && gravity > 0 && p.vy < JUMP_CUT) {
     p.vy = JUMP_CUT;
   }
 }

@@ -20,7 +20,7 @@ test('a fake floor shakes once stood on, then disappears', () => {
   assert.equal(tileView(fakeDef, st.traps, 10, 13).shown, false);
 });
 test('no hidden trap in any level gives itself away before it is set off', () => {
-  for (const { slots } of LEVELS) for (const { variants } of slots) for (const { def } of variants) {
+  for (const { slots, extreme } of LEVELS) for (const { variants } of [...slots, ...extreme]) for (const { def } of variants) {
     const st = createSegment(def);
     def.traps.forEach((d, i) => {
       if (d.type === 'popSpike' || d.type === 'fallCeiling' || d.type === 'fakeFloor') assert.equal(trapView(d, st.traps[i]), null);

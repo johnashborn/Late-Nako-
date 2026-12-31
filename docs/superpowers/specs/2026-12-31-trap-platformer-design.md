@@ -24,6 +24,9 @@ A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played
 - PIN-protected operator page: games played, money in, money paid out, win rate, difficulty adjustment.
 - Modern, smooth high-resolution graphics (owner, 2026-12-31; replaces retro pixel art) and original sounds.
 - Every place has its own scenery, ground and movement, all drawn in code. Two rules keep the look fair: the ground is painted from the visible layout only, so it can never hint at a hidden trap, and no scenery is thin or pointed like a spike.
+- Extreme difficulty (owner, 2026-12-31): extremely hard but beatable and fair, with diving birds, boulders, gravity fields, swinging bells and vanishing rulers. (call) It is a third setting with the same prizes, its own 8 screens per place in two versions each, and the title screen names it before anyone pays.
+- Music (owner, 2026-12-31), written for this game and played by code, with an on/off switch: one song for the title and one per place, faster on Extreme.
+- An opening scene of 5 to 10 seconds in which the student is late for school (owner, 2026-12-31). (call) It is 8 seconds, plays after the place is chosen, is not counted in the time, and jump skips it.
 - The main character looks like a Bohol Island State University student (owner). Uniform colours live in one theme file. (call) No official seal or logo, so a cash game does not appear endorsed by the school.
 
 ## Non-goals
@@ -32,6 +35,7 @@ Online play, digital payments, simultaneous multiplayer, player accounts.
 ## Anti-goals
 - Rigging. Every generated variant must be beatable. Difficulty changes apply only to future runs, never mid-run, and never react to the stake or to how the player is doing.
 - A layout that can be memorized for guaranteed wins.
+- An Extreme hazard that hurts without warning. Birds mark their target 30 ticks ahead, boulders are announced at the edge of the screen, and rulers flicker before they vanish. Bird timing differs on each life but follows the run's seed, so it never depends on the player or the stake.
 - Losing a paid run or the money records to a page refresh or controller disconnect.
 
 ## Constraints
@@ -46,6 +50,7 @@ Online play, digital payments, simultaneous multiplayer, player accounts.
 ## Builder's calls
 - Fixed-timestep simulation, so a run plays the same regardless of screen refresh rate.
 - Each run has a seed. The seed picks a level and one hand-authored variant per trap slot; an automated check proves each allowed combination can be cleared.
+- Extreme screens are proven for a clumsy player: a saved route clears every version with every bird pattern while staying 3 px away from anything deadly.
 - Controller disconnect pauses the run and shows a reconnect message.
 - Records are kept in the browser's local storage, with an export button. The active run is saved too, so a refresh resumes with the same seed and lives on the screen reached.
 - The PIN deters players; it is not strong security. The owner sets it on first launch.

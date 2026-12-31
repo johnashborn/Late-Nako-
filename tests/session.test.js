@@ -138,3 +138,10 @@ test('hiding a name can be undone and keeps the money', () => {
 test('csv carries the name, seconds, level and screen', () => {
   assert.match(toCsv(named('NIÑO').ledger).split('\r\n')[1], /^1,1970-01-01T00:00:05.000Z,NIÑO,5,1,5,10,3,2,normal,no,0$/);
 });
+test('extreme can be chosen, and music can be turned off and on', () => {
+  assert.equal(reduce(newSession(), { type: 'setDifficulty', value: 'extreme' }).settings.difficulty, 'extreme');
+  const off = reduce(newSession(), { type: 'setMusic', value: false });
+  assert.equal(off.settings.music, false);
+  assert.equal(reduce(off, { type: 'setMusic', value: true }).settings.music, true);
+  assert.equal(newSession().settings.music, true);
+});

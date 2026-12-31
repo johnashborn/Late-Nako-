@@ -77,7 +77,7 @@ function chartsHtml(s) {
 function overviewHtml({ session, runs, none }) {
   const { active } = session, s = dayStats(runs);
   return `${session.phase === 'playing' ? `<p class="now"><span>Playing now</span> <b>${esc(active.name || 'No name')}</b> <span>${[placeName(active.level), `screen ${(active.screen ?? 0) + 1}`, `paid ${pesos(active.stake)}`, livesLeft(active.lives), `refreshes: ${active.resumes ?? 0}`].filter(Boolean).join(', ')}</span> <button id="void">Void this game</button></p>` : ''}
-    ${s.net < 0 ? `<p class="alert">⚠ Prizes cost ${pesos(-s.net)} more than you collected. Consider Hard difficulty for the next games.</p>` : ''}
+    ${s.net < 0 ? `<p class="alert">⚠ Prizes cost ${pesos(-s.net)} more than you collected. Consider a harder difficulty for the next games.</p>` : ''}
     ${moneyHtml(s, summary(session.ledger), none)}${s.games ? chartsHtml(s) : ''}`;
 }
 
@@ -107,7 +107,7 @@ function gamesHtml({ runs, page, none }) {
   const rows = paged.rows.map(e => {
     const time = new Date(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const result = e.voided ? 'Voided' : e.livesLeft ? livesLeft(e.livesLeft) : Number.isInteger(e.screen) ? reached(e) : 'Did not finish';
-    return `<tr><td>${time}</td><th scope="row">${esc(e.name || 'No name')}</th><td>${esc(placeName(e.level))}</td><td>${pesos(e.stake)}</td><td>${result}</td><td>${Number.isFinite(e.ticks) ? formatTime(e.ticks) : ''}</td><td>${e.prize ? `<b>${pesos(e.prize)}</b>` : pesos(0)}</td><td>${e.resumes ? `<b class="many">${e.resumes}</b>` : 0}</td></tr>`;
+    return `<tr><td>${time}</td><th scope="row">${esc(e.name || 'No name')}</th><td>${esc(placeName(e.level))}${e.difficulty === 'extreme' ? ', Extreme' : ''}</td><td>${pesos(e.stake)}</td><td>${result}</td><td>${Number.isFinite(e.ticks) ? formatTime(e.ticks) : ''}</td><td>${e.prize ? `<b>${pesos(e.prize)}</b>` : pesos(0)}</td><td>${e.resumes ? `<b class="many">${e.resumes}</b>` : 0}</td></tr>`;
   });
   return `<section>${table(paged, ['Finished', 'Name', 'Place', 'Paid', 'Result', 'Time', 'Prize', 'Refreshes'], rows)}${pagerHtml(paged, 'game', 'games')}
     <p class="note">Refreshing the page restarts the screen without costing a life. A high number may mean someone was dodging deaths.</p></section>`;
@@ -116,8 +116,9 @@ function gamesHtml({ runs, page, none }) {
 function settingsHtml({ session }) {
   const option = (value, label, about) => `<label><input type="radio" name="difficulty" value="${value}"${session.settings.difficulty === value ? ' checked' : ''}><span><b>${label}</b> ${about}</span></label>`;
   return `<section class="settings"><fieldset><legend>Difficulty for the next game</legend>
-      ${option('normal', 'Normal', 'Easy and medium traps.')}${option('hard', 'Hard', 'Medium and hard traps. Fewer prizes.')}</fieldset>
-    <div><h3>Records</h3><p>Every game from every day, for Excel or Google Sheets. Export before clearing browsing data.</p><button id="csv" class="main">Export CSV</button></div></section>`;
+      ${option('normal', 'Normal', 'Easy and medium traps.')}${option('hard', 'Hard', 'Medium and hard traps. Fewer prizes.')}${option('extreme', 'Extreme', 'Its own screens, with diving birds, boulders, gravity fields, swinging bells and vanishing rulers. Very few prizes.')}</fieldset>
+    <div><h3>Sound</h3><label><input type="checkbox" id="music"${session.settings.music === false ? '' : ' checked'}><span><b>Music</b> Changes at once. Sound effects always stay on.</span></label>
+    <h3>Records</h3><p>Every game from every day, for Excel or Google Sheets. Export before clearing browsing data.</p><button id="csv" class="main">Export CSV</button></div></section>`;
 }
 
 const PAGES = { overview: overviewHtml, leaderboard: leaderboardHtml, games: gamesHtml, settings: settingsHtml };

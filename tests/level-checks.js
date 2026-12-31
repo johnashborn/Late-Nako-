@@ -12,9 +12,11 @@ function replay(def, inputs) {
   return st.status;
 }
 const SERVED = { normal: [1, 2], hard: [2, 3] };
-// What the player can see on entry: movers and the door's starting place.
-const visible = def => def.traps.filter(t => t.type === 'mover' || t.type === 'door')
-  .map(({ type, x, y, w }) => ({ type, x, y, w }));
+// What the player can see on entry. Movers may differ in how they move, and the door in where it flees to.
+const SEEN = ['mover', 'door', 'field', 'swing', 'blink', 'boulder', 'bird'];
+const visible = def => def.traps.filter(t => SEEN.includes(t.type))
+  .map(t => (t.type === 'mover' || t.type === 'door' ? { type: t.type, x: t.x, y: t.y, w: t.w } : t))
+  .sort((a, b) => a.type.localeCompare(b.type));
 
 // Solves every variant of a level on a few threads. Returns solutions[slot][variant].
 async function solveLevel(n) {
@@ -30,24 +32,9 @@ async function solveLevel(n) {
   return solutions;
 }
 
-export async function checkLevel(n) {
-  const level = LEVELS[n], name = `L${n + 1}`;
-  const solutions = await solveLevel(n);
-  test(`${name} has 8 slots of tiers 1,2,2,3`, () => {
-    assert.equal(level.slots.length, SCREENS);
-    for (const s of level.slots) assert.deepEqual(s.variants.map(v => v.tier), [1, 2, 2, 3]);
-  });
-  level.slots.forEach((slot, s) => {
-    slot.variants.forEach(({ def }, v) => {
-      test(`${name} slot ${s + 1} variant ${v + 1} is beatable`, () => {
-        const inputs = solutions[s][v];
-        assert.ok(inputs, 'no solution');
-        assert.equal(replay(def, inputs), 'cleared');
-      });
-      test(`${name} slot ${s + 1} variant ${v + 1} is not cleared by holding right`, () => {
-        assert.notEqual(replay(def, Array(1200).fill(RIGHT)), 'cleared');
-      });
-    });
+// Rules every screen has to follow, whatever its difficulty.
+export function checkScreens(name, slots) {
+  slots.forEach((slot, s) => {
     test(`${name} slot ${s + 1} looks the same in every variant`, () => {
       const [first, ...rest] = slot.variants.map(v => v.def);
       for (const def of rest) {
@@ -59,9 +46,9 @@ export async function checkLevel(n) {
       for (const { def } of slot.variants) {
         for (let y = 13; y < 17; y++) assert.match(def.rows[y], /^###.*###$/);
         for (let y = 0; y < 13; y++) assert.doesNotMatch(def.rows[y], /^.{0,2}\^|\^.{0,2}$/);
-        for (const t of def.traps) if (t.type !== 'door') {
+        for (const t of def.traps) if (!['door', 'bird', 'boulder'].includes(t.type)) {
           const far = t.x + (t.dx ?? 0);
-          assert.ok(Math.min(t.x, far) >= 3 && Math.max(t.x, far) + t.w <= 27, JSON.stringify(t));
+          assert.ok(Math.min(t.x, far) >= 3 && Math.max(t.x, far) + (t.w ?? 0) <= 27, JSON.stringify(t));
         }
       }
     });
@@ -109,6 +96,28 @@ export async function checkLevel(n) {
         if (st.traps[i].phase !== 'landed') return;
         const raised = st.traps[i].y / 16 + t.h < 13, tunnel = t.y > 3;
         if (raised || tunnel) assert.equal(t.h, 1, `variant ${v + 1}: ${JSON.stringify(t)}`);
+      });
+    });
+  });
+}
+
+export async function checkLevel(n) {
+  const level = LEVELS[n], name = `L${n + 1}`;
+  const solutions = await solveLevel(n);
+  test(`${name} has 8 slots of tiers 1,2,2,3`, () => {
+    assert.equal(level.slots.length, SCREENS);
+    for (const s of level.slots) assert.deepEqual(s.variants.map(v => v.tier), [1, 2, 2, 3]);
+  });
+  checkScreens(name, level.slots);
+  level.slots.forEach((slot, s) => {
+    slot.variants.forEach(({ def }, v) => {
+      test(`${name} slot ${s + 1} variant ${v + 1} is beatable`, () => {
+        const inputs = solutions[s][v];
+        assert.ok(inputs, 'no solution');
+        assert.equal(replay(def, inputs), 'cleared');
+      });
+      test(`${name} slot ${s + 1} variant ${v + 1} is not cleared by holding right`, () => {
+        assert.notEqual(replay(def, Array(1200).fill(RIGHT)), 'cleared');
       });
     });
     for (const [difficulty, tiers] of Object.entries(SERVED))

@@ -65,7 +65,7 @@ test('a saved run resumes with its lives, seed and difficulty', () => {
   dieOnce(game);
   const again = make(structuredClone(game.session)).game;
   assert.deepEqual(again.layout, game.layout);
-  assert.deepEqual(again.hud, { lives: 2, stake: 10, name: '' });
+  assert.deepEqual(again.hud, { lives: 2, stake: 10, name: '', difficulty: 'hard' });
   assert.equal(again.run.status, 'playing');
 });
 test('playing time counts moves, not the death animation or pauses, and survives a refresh', () => {
