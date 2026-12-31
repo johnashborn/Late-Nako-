@@ -1,3 +1,3 @@
 import { checkLevel } from './level-checks.js';
 
-checkLevel(2);
+await checkLevel(2);

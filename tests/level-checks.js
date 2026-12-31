@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS } from '../src/levels/index.js';
-import { solve } from '../tools/solve.js';
+import { Worker } from 'node:worker_threads';
 import { createSegment, stepSegment } from '../src/sim/segment.js';
 import { RIGHT } from './helpers.js';
 
@@ -15,9 +15,23 @@ const SERVED = { normal: [1, 2], hard: [2, 3] };
 const visible = def => def.traps.filter(t => t.type === 'mover' || t.type === 'door')
   .map(({ type, x, y, w }) => ({ type, x, y, w }));
 
-export function checkLevel(n) {
+// Solves every variant of a level on a few threads. Returns solutions[slot][variant].
+async function solveLevel(n) {
+  const jobs = LEVELS[n].slots.flatMap((slot, s) => slot.variants.map((_, v) => ({ n, s, v })));
+  const solutions = LEVELS[n].slots.map(() => []);
+  await Promise.all(Array.from({ length: 3 }, () => new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./solve-worker.js', import.meta.url));
+    const next = () => (jobs.length ? worker.postMessage(jobs.pop()) : worker.terminate().then(resolve));
+    worker.on('error', reject);
+    worker.on('message', ({ s, v, inputs }) => { solutions[s][v] = inputs; next(); });
+    next();
+  })));
+  return solutions;
+}
+
+export async function checkLevel(n) {
   const level = LEVELS[n], name = `L${n + 1}`;
-  const solutions = level.slots.map(() => []);
+  const solutions = await solveLevel(n);
   test(`${name} has 8 slots of tiers 1,2,2,3`, () => {
     assert.equal(level.slots.length, 8);
     for (const s of level.slots) assert.deepEqual(s.variants.map(v => v.tier), [1, 2, 2, 3]);
@@ -25,9 +39,8 @@ export function checkLevel(n) {
   level.slots.forEach((slot, s) => {
     slot.variants.forEach(({ def }, v) => {
       test(`${name} slot ${s + 1} variant ${v + 1} is beatable`, () => {
-        const inputs = solve(def);
+        const inputs = solutions[s][v];
         assert.ok(inputs, 'no solution');
-        solutions[s][v] = inputs;
         assert.equal(replay(def, inputs), 'cleared');
       });
       test(`${name} slot ${s + 1} variant ${v + 1} is not cleared by holding right`, () => {
