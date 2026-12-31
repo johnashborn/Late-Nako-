@@ -71,6 +71,25 @@ export async function checkLevel(n) {
           assert.equal(def.rows[y][x], '#', JSON.stringify(t));
       }
     });
+    // The solver has perfect timing. These two rules keep obstacles jumpable for people.
+    test(`${name} slot ${s + 1} has no spikes more than 2 tiles wide`, () => {
+      for (const [v, { def }] of slot.variants.entries()) {
+        const grid = def.rows.map(r => [...r]);
+        for (const t of def.traps) if (t.type === 'popSpike') for (let x = t.x; x < t.x + t.w; x++) grid[t.y][x] = '^';
+        for (const row of grid) assert.doesNotMatch(row.join(''), /\^{3}/, `variant ${v + 1}`);
+      }
+    });
+    test(`${name} slot ${s + 1} fallen blocks leave an easy step where space is tight`, () => {
+      for (const [v, { def }] of slot.variants.entries()) def.traps.forEach((t, i) => {
+        if (t.type !== 'fallCeiling') return;
+        let st = createSegment(def);
+        st = { ...st, traps: st.traps.map((live, j) => (j === i ? { ...live, t: 0 } : live)) };
+        for (let k = 0; k < 120; k++) st = stepSegment(def, st, { left: false, right: false, jump: false });
+        if (st.traps[i].phase !== 'landed') return;
+        const raised = st.traps[i].y / 16 + t.h < 13, tunnel = t.y > 3;
+        if (raised || tunnel) assert.equal(t.h, 1, `variant ${v + 1}: ${JSON.stringify(t)}`);
+      });
+    });
     for (const [difficulty, tiers] of Object.entries(SERVED))
       test(`${name} slot ${s + 1} solver routes each fail another variant on ${difficulty}`, () => {
         const served = slot.variants.map((v, i) => ({ ...v, i })).filter(v => tiers.includes(v.tier));
