@@ -7,7 +7,7 @@ import { LEVELS } from '../src/levels/index.js';
 import { createSegment } from '../src/sim/segment.js';
 import { PLAYER_W, PLAYER_H } from '../src/sim/physics.js';
 
-const play = (intro, seconds, jump) => { const sounds = [], lines = []; for (let i = 0; i < seconds * 60 && !intro.done; i++) { intro = stepIntro(intro, 1 / 60, jump); sounds.push(...intro.sounds); lines.push(...intro.lines); } return { ...intro, all: sounds, said: lines }; };
+const play = (intro, seconds, jump) => { const sounds = []; for (let i = 0; i < seconds * 60 && !intro.done; i++) { intro = stepIntro(intro, 1 / 60, jump); sounds.push(...intro.sounds); } return { ...intro, all: sounds }; };
 
 test('the opening scene lasts between 5 and 10 seconds and then ends by itself', () => {
   assert.ok(INTRO_SECONDS >= 5 && INTRO_SECONDS <= 10);
@@ -32,14 +32,8 @@ test('the captions name the chosen place', () => {
     for (const t of [4, ZOOM_FROM - 0.1]) assert.ok(introCaption(t, level).includes(PLACES[level]));
   }
 });
-test('the student says each line once, names the chosen place, and has time to finish', () => {
-  for (const level of [0, 1, 2]) {
-    const lines = introLines(level);
-    assert.deepEqual(play(startIntro(), 20, false).said, lines.map((_, i) => i));
-    assert.ok(lines.some(l => l.text.includes(PLACES[level]) && l.say.includes(PLACES[level])));
-    // Lines were timed at up to 2.1 seconds each.
-    lines.forEach((l, i) => assert.ok(l.at + 2.1 <= (lines[i + 1]?.at ?? INTRO_SECONDS + 0.01), l.text));
-  }
+test('a speech bubble names the chosen place', () => {
+  for (const level of [0, 1, 2]) assert.ok(introLines(level).some(l => l.text.includes(PLACES[level])));
 });
 test('each speech bubble stays long enough to read and is gone before the pull-back', () => {
   for (const level of [0, 1, 2]) {

@@ -30,7 +30,7 @@ function student(ctx, x, y, size, pose, turn = 0) {
   ctx.restore();
 }
 
-// What the student says, for players who cannot hear it.
+// A speech bubble next to the student's head.
 function bubble(ctx, headX, y, size, text) {
   ctx.save();
   ctx.font = "700 21px Bahnschrift, 'Segoe UI', sans-serif";

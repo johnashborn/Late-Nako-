@@ -15,11 +15,11 @@ export const STAND = { x: 150, y: 225, size: 6.6 };
 
 export const INTRO_SOUNDS = [[0.2, 'alarm'], [0.85, 'alarm'], [WAKES, 'gasp'], [LEAVES, 'dash'], [5.7, 'bell'], [DOOR_FLEES, 'door'], [ZOOM_FROM, 'dash']];
 
-// What the student says. `say` is spelled for an English voice, which would read "na ko" letter by letter.
+// What the student says, in speech bubbles.
 export const introLines = level => [
-  { at: 1.5, text: 'Hala! Late na ko!', say: 'Holla, late nah co!' },
-  { at: 4.35, text: `${PLACES[level]}! Dali!`, say: `${PLACES[level]}, dolly!` },
-  { at: 6.6, text: 'Hoy! Hulat!', say: 'Hoy, who lot!' },
+  { at: 1.5, text: 'Hala! Late na ko!' },
+  { at: 4.35, text: `${PLACES[level]}! Dali!` },
+  { at: 6.6, text: 'Hoy! Hulat!' },
 ];
 
 const SHOWN = 1.45, POP = 0.12;
@@ -29,7 +29,7 @@ export function bubbleAt(t, level) {
   return line ? { text: line.text, open: Math.min(1, (t - line.at) / POP, (Math.min(line.at + SHOWN, ZOOM_FROM) - t) / POP) } : null;
 }
 
-export const startIntro = () => ({ t: 0, released: false, done: false, sounds: [], lines: [] });
+export const startIntro = () => ({ t: 0, released: false, done: false, sounds: [] });
 
 // `jump` skips the scene, but only after it was let go once: the same button chose the place.
 export function stepIntro(intro, seconds, jump) {
@@ -39,7 +39,6 @@ export function stepIntro(intro, seconds, jump) {
     released: intro.released || !jump,
     done: t >= INTRO_SECONDS || (jump && intro.released),
     sounds: INTRO_SOUNDS.filter(([at]) => now(at)).map(([, name]) => name),
-    lines: introLines(0).flatMap(({ at }, i) => (now(at) ? [i] : [])),
   };
 }
 

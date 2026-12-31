@@ -91,8 +91,8 @@ export function createAudio() {
   let ctx = null, playing = null;
   return {
     // Call every frame with what should be playing: a name from SONGS, or null for silence.
-    // `quiet` keeps the place in the song, for a pause. `soft` turns it down while someone speaks.
-    music(name, { extreme = false, quiet = false, soft = false }) {
+    // `quiet` keeps the place in the song, for a pause.
+    music(name, { extreme = false, quiet = false }) {
       if (ctx?.state !== 'running') return;
       const now = ctx.currentTime, key = `${name}${extreme}`;
       if (playing && playing.key !== key) {
@@ -104,7 +104,7 @@ export function createAudio() {
       if (!name) return;
       const song = SONGS[name];
       playing ??= { key, bus: createBus(ctx, song), step: 0, at: now + 0.1, level: null };
-      const level = quiet ? 0 : soft ? MUSIC_VOLUME * 0.35 : MUSIC_VOLUME;
+      const level = quiet ? 0 : MUSIC_VOLUME;
       if (level !== playing.level) {
         if (playing.level === null) playing.bus.gain.value = level;
         else playing.bus.gain.setTargetAtTime(level, now, 0.05);
