@@ -27,7 +27,8 @@ export function load(storage, { now = 0, onDamage = () => {} } = {}) {
     text = storage.getItem(KEY);
     if (text === null) return newSession();
     const session = JSON.parse(text);
-    if (isValid(session)) return session;
+    // Records from before a setting existed get its usual value.
+    if (isValid(session)) return { ...session, settings: { ...newSession().settings, ...session.settings } };
   } catch { /* unreadable: handled below */ }
   // Keep the damaged records so the operator can still recover them.
   if (text !== null) {

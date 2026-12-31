@@ -129,6 +129,7 @@ function boot() {
     if (!operatorRoot.hidden) return;
     if (action) { if (!e.repeat) action(); } else if (naming) nameKey(e);
   });
+  addEventListener('pointerdown', () => audio.unlock());
   document.addEventListener('visibilitychange', () => { if (document.hidden && !message) pause(RESUME); });
   addEventListener('blur', () => { if (!message) pause(RESUME); });
 

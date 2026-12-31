@@ -97,3 +97,8 @@ test('a saved run in a place that does not exist counts as damaged', () => {
   for (const level of [0, 2, null]) assert.equal(load(memory({ [KEY]: JSON.stringify({ ...started, active: { ...started.active, level } }) })).phase, 'playing');
   for (const level of [3, -1, 0.5, 'x']) assert.equal(load(memory({ [KEY]: JSON.stringify({ ...started, active: { ...started.active, level } }) })).phase, 'idle');
 });
+test('settings added since the records were saved get their usual value, and choices are kept', () => {
+  const saved = settings => { const text = JSON.stringify({ ...newSession(), settings }); return load({ getItem: () => text, setItem() {} }).settings; };
+  assert.deepEqual(saved({ difficulty: 'hard', pin: '2468' }), { difficulty: 'hard', music: true, pin: '2468' });
+  assert.equal(saved({ difficulty: 'hard', pin: '2468', music: false }).music, false);
+});
