@@ -35,3 +35,10 @@ The owner runs the booth for a day, wants to see how it is doing, and wants a ra
 
 ## Build order
 1. `name.js`, `leaderboard.js`, `stats.js`: pure functions. 2. Session, storage and game record name, time, level and deaths. 3. Name screen and controller menu input. 4. Dashboard and picture. 5. Browser check, README, review.
+
+## Added after first use
+
+- **Choosing a place:** after the name, the player picks Campus Walk, Chocolate Hills, Limestone Cave or "Surprise me". The seed still picks the traps, so a chosen place differs from game to game. The place is saved with the run and survives a refresh. All places share one leaderboard: a perfect run takes about as long in each (35 to 39 seconds at the fastest).
+- **Dashboard in four pages:** Overview, Leaderboard, Every game and Settings, with a menu on the left. Overview leads with the money kept that day.
+- **Pages of 10** on the leaderboard and the list of games. The picture always shows the top 10.
+- **Jump fix:** rounding cut jumps in half at some heights, mostly on raised blocks in Chocolate Hills. A head bump is now detected from the position the jump aimed for.

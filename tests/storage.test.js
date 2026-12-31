@@ -93,3 +93,7 @@ test('a record whose new fields have the wrong type counts as damaged', () => {
     assert.deepEqual(load(memory({ [KEY]: JSON.stringify(bad) })), newSession());
   }
 });
+test('a saved run in a place that does not exist counts as damaged', () => {
+  for (const level of [0, 2, null]) assert.equal(load(memory({ [KEY]: JSON.stringify({ ...started, active: { ...started.active, level } }) })).phase, 'playing');
+  for (const level of [3, -1, 0.5, 'x']) assert.equal(load(memory({ [KEY]: JSON.stringify({ ...started, active: { ...started.active, level } }) })).phase, 'idle');
+});

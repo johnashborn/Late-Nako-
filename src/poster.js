@@ -21,6 +21,32 @@ function hearts(c, lives, right, middle) {
   }
 }
 
+// The strip at the foot of the dashboard menu: the student on the way to campus.
+export function drawScene(canvas) {
+  const scale = (devicePixelRatio || 1) * 1.25, w = 220, h = 230;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  const c = canvas.getContext('2d');
+  c.scale(scale, scale);
+  c.save();
+  c.translate(-190, -88);
+  c.scale(1.3, 1.3);
+  paintBackdrop(c, 0, PALETTES[0]);
+  c.restore();
+  const shade = c.createLinearGradient(0, 0, 0, h);
+  shade.addColorStop(0, INK);
+  shade.addColorStop(1, `${INK}73`);
+  c.fillStyle = shade;
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = PALETTES[0].body[0];
+  c.fillRect(0, h - 12, w, 12);
+  c.fillStyle = PALETTES[0].top;
+  c.fillRect(0, h - 14, w, 5);
+  c.translate(78, h - 14);
+  c.scale(6, 6);
+  drawStudent(c, { stride: 0.9, speed: 1, air: 0, time: 1 });
+}
+
 // Draws the day's leaderboard, ready to post. `rows` come from posterRows; no money is shown.
 export function drawPoster(canvas, { date, rows }) {
   canvas.width = POSTER_W;

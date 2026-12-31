@@ -1,9 +1,12 @@
-import { STAKES, prizeFor } from './config.js';
+import { STAKES, START_LIVES, prizeFor } from './config.js';
 import { formatTime } from './leaderboard.js';
 import { solidAt } from './sim/segment.js';
 
 // In a 24 x 22 box.
 export const HEART_PATH = 'M12 21C5 15 1 11.5 1 7a6 6 0 0 1 11-3.3A6 6 0 0 1 23 7c0 4.5-4 8-11 14z';
+
+const HEART = `<svg viewBox="0 0 24 22" aria-hidden="true"><path d="${HEART_PATH}"/></svg>`;
+export const heartsHtml = lives => Array.from({ length: START_LIVES }, (_, i) => `<i class="heart${i < lives ? '' : ' lost'}">${HEART}</i>`).join('');
 
 // How one solid terrain cell should appear right now.
 export function tileView(def, traps, x, y) {

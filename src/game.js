@@ -11,9 +11,9 @@ export function createGame({ session, onSave, now, newSeed, onEvents = () => {} 
   let layout = null, run = null, hud = null, deadFor = 0, ticks = 0;
 
   function begin() {
-    const { seed, difficulty, lives, stake, screen = 0, name = '' } = session.active;
-    layout ??= buildLayout(seed, difficulty);
-    run = createRun(seed, difficulty, screen);
+    const { seed, difficulty, lives, stake, screen = 0, name = '', level = null } = session.active;
+    layout ??= buildLayout(seed, difficulty, level);
+    run = createRun(seed, difficulty, screen, level);
     hud = { lives, stake, name };
     ticks = session.active.ticks ?? 0;
     deadFor = 0;
@@ -46,7 +46,7 @@ export function createGame({ session, onSave, now, newSeed, onEvents = () => {} 
       const full = { now: now(), ...action };
       if (action.type === 'start') {
         full.seed = newSeed();
-        full.level = buildLayout(full.seed, session.settings.difficulty).levelIndex;
+        full.level = buildLayout(full.seed, session.settings.difficulty, action.level).levelIndex;
       }
       if (!apply(full)) return;
       if (action.type === 'start') { end(); begin(); }

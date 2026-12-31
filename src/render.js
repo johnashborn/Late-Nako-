@@ -267,7 +267,7 @@ export function createRenderer(canvas) {
   function draw(view) {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000), time = now / 1000;
     last = now;
-    const level = view.layout ? view.layout.levelIndex : Math.floor(time / 9) % PALETTES.length;
+    const level = view.layout?.levelIndex ?? view.place ?? Math.floor(time / 9) % PALETTES.length;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PALETTES[level].body[1];
     ctx.fillRect(0, 0, canvas.width, canvas.height);

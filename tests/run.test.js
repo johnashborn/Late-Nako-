@@ -42,3 +42,13 @@ test('dying marks the run dead and it stays dead', () => {
   for (let i = 0; i < 200; i++) run = stepRun(layout, run, { left: false, right: true, jump: false });
   assert.equal(run.status, 'dead');
 });
+test('a chosen place is always served, with traps still varying by seed', () => {
+  LEVELS.forEach((level, place) => {
+    const layouts = Array.from({ length: 40 }, (_, seed) => buildLayout(seed, 'normal', place));
+    assert.ok(layouts.every(l => l.levelIndex === place));
+    assert.ok(new Set(layouts.map(l => l.segments.map((d, i) => level.slots[i].variants.findIndex(v => v.def === d)).join())).size > 20);
+  });
+});
+test('without a choice the seed picks the place as before', () => {
+  for (let seed = 0; seed < 20; seed++) assert.deepEqual(buildLayout(seed, 'hard', null), buildLayout(seed, 'hard'));
+});

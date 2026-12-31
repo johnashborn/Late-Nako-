@@ -176,3 +176,22 @@ test('the next paid run starts from the first screen', () => {
   game.dispatch({ type: 'start', stake: 5 });
   assert.equal(game.run.segmentIndex, 0);
 });
+test('a chosen place is played, saved and kept after dying and refreshing', () => {
+  for (const level of [0, 1, 2]) {
+    const { game } = make();
+    game.dispatch({ type: 'start', stake: 5, name: 'jun', level });
+    assert.equal(game.layout.levelIndex, level);
+    assert.equal(game.session.active.level, level);
+    dieOnce(game);
+    for (let i = 0; i < 45; i++) game.tick(NONE);
+    assert.equal(game.layout.levelIndex, level);
+    const again = make(structuredClone(game.session)).game;
+    assert.deepEqual(again.layout, game.layout);
+    assert.deepEqual(again.run.seg.traps, createSegment(game.layout.segments[0]).traps);
+  }
+});
+test('a surprise start records the place that was drawn', () => {
+  const { game } = make();
+  game.dispatch({ type: 'start', stake: 5, level: null });
+  assert.equal(game.session.active.level, game.layout.levelIndex);
+});

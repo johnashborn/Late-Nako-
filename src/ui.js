@@ -1,12 +1,10 @@
-import { STAKES, START_LIVES } from './config.js';
+import { STAKES, SCREENS } from './config.js';
 import { LEVELS } from './levels/index.js';
 import { GAME_TITLE } from './theme.js';
-import { payoutRows, resultText, deathText, escapeHtml, HEART_PATH } from './view.js';
+import { payoutRows, resultText, deathText, escapeHtml, heartsHtml as hearts } from './view.js';
 import { formatTime } from './leaderboard.js';
-import { KEYS, MAX_NAME } from './name.js';
-
-const HEART = `<svg viewBox="0 0 24 22" aria-hidden="true"><path d="${HEART_PATH}"/></svg>`;
-const hearts = n => Array.from({ length: START_LIVES }, (_, i) => `<i class="heart${i < n ? '' : ' lost'}">${HEART}</i>`).join('');
+import { KEYS, MAX_NAME, cleanName } from './name.js';
+import { PLACES } from './place.js';
 
 // Everything here is built from numbers and fixed text, except player names, which are escaped.
 function idleHtml() {
@@ -32,6 +30,13 @@ function nameHtml({ naming: { stake, pad } }) {
     <p class="keys">Stick or d-pad to choose, A to press. Or type the name and press Enter.</p></div>`;
 }
 
+function placeHtml({ naming: { stake, pad, place } }) {
+  const options = PLACES.map((name, i) => `<span class="${i === place ? 'on' : ''}">${name}</span>`).join('');
+  return `<div class="picking"><span class="sr" role="status">${PLACES[place]}</span><h2>Where to, ${escapeHtml(cleanName(pad.text))}?</h2><p>₱${stake} game. Every place has ${SCREENS} screens and the same prizes.</p>
+    <div class="places">${options}</div>
+    <p class="keys">Stick or d-pad to choose, A to start. Or use the arrow keys and Enter.</p></div>`;
+}
+
 function hudHtml({ hud, layout, run, ticks }) {
   const dots = layout.segments.map((_, i) => `<b class="${i < run.segmentIndex ? 'done' : i === run.segmentIndex ? 'now' : ''}"></b>`).join('');
   return `<div class="hud"><div class="lives" aria-label="${hud.lives} lives left">${hearts(hud.lives)}</div>
@@ -48,7 +53,7 @@ export function createUi(root) {
   let shown = '';
   return {
     update(view) {
-      let html = view.run ? hudHtml(view) : view.session.phase === 'result' ? resultHtml(view) : view.naming ? nameHtml(view) : idleHtml();
+      let html = view.run ? hudHtml(view) : view.session.phase === 'result' ? resultHtml(view) : !view.naming ? idleHtml() : view.naming.place === null ? nameHtml(view) : placeHtml(view);
       if (view.message) html += `<div class="message" role="alert">${view.message}</div>`;
       if (view.warning) html += `<div class="warning" role="alert">${view.warning}</div>`;
       if (html !== shown) root.innerHTML = shown = html;

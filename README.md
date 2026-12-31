@@ -1,6 +1,6 @@
 # Late Na Ko!
 
-A very hard trap platformer for one laptop. Players pay, get 3 lives, and win a prize if they reach the classroom door. A level has 8 screens. Dying costs a life and restarts the screen the player died on.
+A very hard trap platformer for one laptop. Players pay, get 3 lives, and win a prize if they reach the classroom door. There are three places, Campus Walk, Chocolate Hills and Limestone Cave, with 8 screens each. Dying costs a life and restarts the screen the player died on.
 
 **Before you charge anyone:** paying to play for a cash prize may count as gambling under Philippine law, even for small amounts. Check with your barangay, city hall or school first.
 
@@ -21,10 +21,10 @@ No internet is needed.
 | F7 | Clear the result screen (pay the prize first) |
 | F2 | Open the dashboard |
 
-After F8 or F9, the player enters a name of up to 12 letters, with the controller or the keyboard. The game starts, and is recorded, only when the name is confirmed.
+After F8 or F9, the player enters a name of up to 12 letters, then picks a place or **Surprise me**, with the controller or the keyboard. The game starts, and is recorded, only when the place is confirmed. The traps change from game to game in every place.
 
-- **Wrong key?** Press the other one while the name screen is open. The letters stay.
-- **Player changed their mind?** Press F7 or Esc on the name screen. Nothing is recorded.
+- **Wrong key?** Press the other one while the name or place screen is open. The name stays.
+- **Player changed their mind?** Press F7 or Esc on the name or place screen. Nothing is recorded.
 
 Keep the laptop keyboard away from players. The start keys work for anyone who can reach them.
 
@@ -35,6 +35,7 @@ Keep the laptop keyboard away from players. The start keys work for anyone who c
 | Move | Left stick or d-pad | Arrows, or A and D |
 | Jump | A or B (hold for a higher jump) | Space, W or Up |
 | Name screen | Stick or d-pad to choose, A to press, B to delete, Start when done | Type, then Enter |
+| Place screen | Stick or d-pad to choose, A to start, B to change the name | Arrows, then Enter. Backspace to change the name |
 
 On generic USB controllers, any of the four face buttons jumps. Try your controller before opening: brands differ.
 
@@ -51,29 +52,29 @@ To change them, edit `PRIZES` in `src/config.js`.
 
 ## Leaderboard
 
-Players are ranked for the day. Those who reached the classroom come first, by lives left and then by fastest time. Everyone else follows, by the screen they reached and then by time. Pauses do not count. Each name appears once, with its best game, and ₱5 and ₱10 games are ranked together.
+Players are ranked for the day. Those who reached the classroom come first, by lives left and then by fastest time. Everyone else follows, by the screen they reached and then by time. Pauses do not count. Each name appears once, with its best game. All three places, and ₱5 and ₱10 games, are ranked together.
 
 Two players who type the same name share one place, so ask for a nickname or an initial if a name is common.
 
 **To post it after the day:**
 
-1. Press F2 and enter the PIN.
-2. Check the names. **Rename** fixes a spelling. **Hide** takes a name off that day's leaderboard and picture, even if someone plays under it again.
+1. Press F2, enter the PIN and open **Leaderboard**.
+2. Check the names. There are 10 on a page; **Next** shows more. **Rename** fixes a spelling. **Hide** takes a name off that day's leaderboard and picture, even if someone plays under it again.
 3. Click **Save picture to post**. The top 10 is saved to your Downloads folder as a tall picture sized for Facebook. It shows no money.
 
 Use the arrows or the date box at the top to get the picture for an earlier day.
 
 ## Dashboard
 
-The first time you press F2, F8 or F9, you choose a PIN. Do this before players arrive. The dashboard opens on today.
+The first time you press F2, F8 or F9, you choose a PIN. Do this before players arrive. The dashboard opens on today. The menu on the left has four pages.
 
-- **Money in, money paid out, profit, games and win rate** for the day, with the all-time figure under each. A warning appears when the day's prizes cost more than you collected.
-- **How games ended, games by hour, and where players lose lives most.**
-- **Every game** lists the name, payment, result, time and prize, so you can check a prize if you cleared the screen too early.
-- **Refreshes** counts how often the page was reloaded during a game. Reloading restarts the current screen without costing a life, so a high number may mean someone was dodging deaths.
-- **Void this game** ends the current game and leaves it out of the totals. Use it when you refund a player.
-- **Difficulty** applies to the next game, never the current one.
-- **Export CSV** saves every game from every day to a spreadsheet file.
+**Overview** shows how much you kept that day, next to the totals for all days. A warning appears when prizes cost more than you collected. Below are how games ended, the busiest hours, and the screens where players lose the most lives. While someone is playing, **Void this game** ends that game and leaves it out of the totals. Use it when you refund a player.
+
+**Leaderboard** is described above.
+
+**Every game** lists each game with its name, place, payment, result, time and prize, newest first, so you can check a prize if you cleared the screen too early. **Refreshes** counts how often the page was reloaded during a game. Reloading restarts the current screen without costing a life, so a high number may mean someone was dodging deaths.
+
+**Settings** has the difficulty, which applies to the next game and never the current one, and **Export CSV**, which saves every game from every day to a spreadsheet file.
 
 Games recorded before names were added count in the money totals but are not ranked.
 
