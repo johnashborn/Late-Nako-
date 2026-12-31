@@ -47,8 +47,8 @@ export function drawStudent(ctx, { stride, speed, air, time }) {
   leg(1, U.slacks);
 
   // Polo, collar, lanyard and ID.
-  blob(ctx, -2.6, shoulder - 0.5, 5.2, 5, 1.3, U.polo);
-  blob(ctx, -2.6, shoulder - 0.5, 1.7, 5, 1, U.poloShade);
+  blob(ctx, -2.6, shoulder - 0.5, 5.2, 4.4, 1.3, U.polo);
+  blob(ctx, -2.6, shoulder - 0.5, 1.7, 4.4, 1, U.poloShade);
   blob(ctx, -2.4, hip - 0.6, 4.8, 1, 0.4, U.slacksShade);
   limb(ctx, -0.6, shoulder - 0.4, 0.9, shoulder + 2, 2, shoulder - 0.3, 0.5, U.lanyard);
   blob(ctx, 0.2, shoulder + 1.8, 1.5, 1.9, 0.3, U.idCard);

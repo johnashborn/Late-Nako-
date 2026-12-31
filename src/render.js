@@ -163,6 +163,12 @@ export function createRenderer(canvas) {
     track.tick = seg.tick;
     const ground = layer(`t${layout.levelIndex}:${def.rows.join('')}`, c => paintTerrain(c, def, pal));
 
+    const abyss = ctx.createLinearGradient(0, 13 * T, 0, H);
+    abyss.addColorStop(0, `${pal.body[1]}00`);
+    abyss.addColorStop(0.7, pal.body[1]);
+    ctx.fillStyle = abyss;
+    ctx.fillRect(0, 13 * T, W, H - 13 * T);
+
     def.traps.forEach((d, i) => {
       const live = seg.traps[i], v = trapView(d, live);
       if (d.type === 'popSpike' && v) {
