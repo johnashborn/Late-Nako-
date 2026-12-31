@@ -29,6 +29,26 @@ test('full jump rises 48 to 58 px', () => {
   assert.ok(h >= 48 && h <= 58, `rose ${h}`);
 });
 
+// Rounding used to look like a bumped head at some heights, which cut jumps from raised blocks in half.
+test('a full jump is equally high from every height, resting or riding', () => {
+  const full = rise(60);
+  for (let row = 8; row <= 13; row++) for (let part = 0; part < 16; part += 0.37) {
+    const def = flat([], g => { for (let y = 0; y < 17; y++) g[y].fill('.'); });
+    let st = at(def, 5, row, { grounded: false });
+    st.player.y -= part;
+    st.coyote = 5;
+    const from = st.player.y;
+    let top = from;
+    for (let i = 0; i < 25; i++) { st = stepSegment(def, st, JUMP); top = Math.min(top, st.player.y); }
+    assert.ok(Math.abs(from - top - full) < 0.01, `from y ${from.toFixed(2)} rose ${(from - top).toFixed(2)}, not ${full.toFixed(2)}`);
+  }
+});
+test('hitting a ceiling still ends the jump', () => {
+  const def = flat([], g => { g[10].fill('#'); });
+  const st = steps(def, createSegment(def), JUMP, 6);
+  assert.ok(st.player.y >= 11 * 16 && st.player.vy >= 0, `y ${st.player.y}, vy ${st.player.vy}`);
+});
+
 test('tapped jump rises less than half a full jump', () => {
   assert.ok(rise(1) < rise(60) / 2);
 });

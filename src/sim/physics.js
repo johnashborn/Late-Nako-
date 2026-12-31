@@ -68,6 +68,7 @@ export function moveY(p, isSolid, blocks, platforms) {
   const prevBottom = p.y + PLAYER_H;
   const falling = p.vy >= 0;
   p.y += p.vy;
+  const aimed = p.y;
   p.grounded = false;
   let riding = -1;
   for (const h of hits(playerBox(p), isSolid, blocks)) {
@@ -82,6 +83,6 @@ export function moveY(p, isSolid, blocks, platforms) {
       riding = i;
     }
   });
-  if (p.grounded || (!falling && p.y > prevBottom - PLAYER_H + p.vy)) p.vy = 0;
+  if (p.grounded || (!falling && p.y > aimed)) p.vy = 0; // Landed, or bumped into something above.
   return riding;
 }
