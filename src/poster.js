@@ -1,5 +1,4 @@
 import { GAME_TITLE, PALETTES, DANGER, GOLD } from './theme.js';
-import { WIDTH, HEIGHT } from './sim/physics.js';
 import { START_LIVES } from './config.js';
 import { paintBackdrop } from './backdrop.js';
 import { drawStudent } from './character.js';
@@ -31,7 +30,7 @@ export function drawScene(canvas) {
   c.save();
   c.translate(-190, -88);
   c.scale(1.3, 1.3);
-  paintBackdrop(c, 0, PALETTES[0]);
+  paintBackdrop(c, 0);
   c.restore();
   const shade = c.createLinearGradient(0, 0, 0, h);
   shade.addColorStop(0, INK);
@@ -51,11 +50,12 @@ export function drawScene(canvas) {
 export function drawPoster(canvas, { date, rows }) {
   canvas.width = POSTER_W;
   canvas.height = POSTER_H;
-  const c = canvas.getContext('2d'), scale = POSTER_H / HEIGHT;
+  const c = canvas.getContext('2d'), scale = POSTER_H / 217;
+  // The main building in the middle, with the hedge along the foot of the poster.
   c.save();
-  c.translate((POSTER_W - WIDTH * scale) / 2, 0);
   c.scale(scale, scale);
-  paintBackdrop(c, 0, PALETTES[0]);
+  c.translate(POSTER_W / scale / 2 - 242, 0);
+  paintBackdrop(c, 0);
   c.restore();
   const shade = c.createLinearGradient(0, 0, 0, POSTER_H);
   shade.addColorStop(0, `${INK}f2`);

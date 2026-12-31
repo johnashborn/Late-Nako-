@@ -23,6 +23,7 @@ A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played
 - Result screen shows lives left and prize, and stays until the operator clears it.
 - PIN-protected operator page: games played, money in, money paid out, win rate, difficulty adjustment.
 - Modern, smooth high-resolution graphics (owner, 2026-12-31; replaces retro pixel art) and original sounds.
+- Every place has its own scenery, ground and movement, all drawn in code. Two rules keep the look fair: the ground is painted from the visible layout only, so it can never hint at a hidden trap, and no scenery is thin or pointed like a spike.
 - The main character looks like a Bohol Island State University student (owner). Uniform colours live in one theme file. (call) No official seal or logo, so a cash game does not appear endorsed by the school.
 
 ## Non-goals

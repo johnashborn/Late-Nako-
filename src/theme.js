@@ -18,9 +18,9 @@ export const UNIFORM = {
 
 // One palette per level, in the same order as LEVELS.
 export const PALETTES = [
-  { sky: ['#3f9fd0', '#a9dfe6', '#ffeec4'], far: '#83bccb', mid: '#4f96a6', near: '#2e6f78', body: ['#34505a', '#1d2f3b'], top: '#6fcf73', topLight: '#a6ee93', edge: '#48646b', light: '#fff7d6' },
-  { sky: ['#e9835a', '#ffc27d', '#fff0c9'], far: '#c98d5f', mid: '#a0643c', near: '#6f4128', body: ['#5b3b2e', '#35221f'], top: '#b4c94f', topLight: '#e0ee86', edge: '#785242', light: '#fff0c9' },
-  { sky: ['#081626', '#0f3448', '#1d6670'], far: '#14404f', mid: '#0f3040', near: '#0a2231', body: ['#2a3c56', '#141f33'], top: '#59d0c2', topLight: '#b4fff0', edge: '#3f567a', light: '#8ff5e4' },
+  { sky: ['#2f86d2', '#8fd0ee', '#eaf6e6'], haze: '#cfeaf2', body: ['#46566e', '#1c2536'], top: '#4fae5a', topLight: '#a9e57c', topDark: '#2c7a4b', edge: '#8296b4', light: '#fff7d6' },
+  { sky: ['#e2604f', '#ffa566', '#ffe6ad'], haze: '#ffcf9c', body: ['#80523a', '#2f1c1b'], top: '#a8b83f', topLight: '#eaf08a', topDark: '#6b7a2c', edge: '#c08a5e', light: '#fff0c9' },
+  { sky: ['#06131f', '#0d3244', '#176070'], haze: '#0f3d4d', body: ['#3d5474', '#111a2c'], top: '#36b5a4', topLight: '#a6fbe6', topDark: '#1d7476', edge: '#7f9cc4', light: '#8ff5e4' },
 ];
 
 export const DANGER = '#ff4d5e';
