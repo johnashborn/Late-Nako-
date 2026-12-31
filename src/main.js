@@ -1,11 +1,11 @@
 import { createGame } from './game.js';
-import { createKeyboard, readPad, merge, connected, padStatus } from './input.js';
+import { createKeyboard, readPad, merge, connected, padStatus, pickPad } from './input.js';
 import { advance } from './loop.js';
-import { load, save } from './storage.js';
+import { openStore } from './storage.js';
 import { createRenderer } from './render.js';
 import { createUi } from './ui.js';
 import { createAudio } from './audio.js';
-import { openOperator } from './operator.js';
+import { openOperator, download } from './operator.js';
 
 function boot() {
   const renderer = createRenderer(document.getElementById('game'));
@@ -15,14 +15,20 @@ function boot() {
 
   const RESUME = 'Press jump to continue';
   const LOST = 'Reconnect the controller<br><small>or press Enter to use the keyboard</small>';
-  let warning = null, notice = null, message = null, hadPad = false, jumpReleased = false;
+  const UNSAVED = 'Old records are damaged. Press F2 to download them before playing.';
+  let warning = null, notice = null, message = null, padInUse = null, jumpReleased = false;
+
+  const store = openStore(localStorage, Date.now());
+  if (store.damage === 'kept') notice = 'Old records could not be read. A backup copy was kept.';
+  if (store.damage === 'unsaved') warning = UNSAVED;
+  function persist(session) {
+    if (store.save(session)) warning = null;
+    else warning = store.damage === 'unsaved' ? UNSAVED : 'Records are not saving. Check browser storage.';
+  }
 
   const game = createGame({
-    session: load(localStorage, {
-      now: Date.now(),
-      onDamage: kept => { notice = kept ? 'Old records could not be read. A backup copy was kept.' : 'Old records could not be read or backed up.'; },
-    }),
-    onSave: s => { warning = save(localStorage, s) ? null : 'Records are not saving. Check browser storage.'; },
+    session: store.session,
+    onSave: persist,
     now: () => Date.now(),
     newSeed: () => crypto.getRandomValues(new Uint32Array(1))[0],
     onEvents(events, run, layout) {
@@ -43,9 +49,10 @@ function boot() {
     document.documentElement.requestFullscreen?.().catch(() => {});
     if (game.session.phase !== 'idle') return;
     // The owner must claim the PIN before the first player sits down.
-    if (!game.session.settings.pin) { operator(); return; }
+    // Damaged records must be rescued first, or the new run could not be saved.
+    if (!game.session.settings.pin || store.damage === 'unsaved') { operator(); return; }
     message = null;
-    hadPad = false;
+    padInUse = null;
     game.dispatch({ type: 'start', stake });
   }
 
@@ -53,7 +60,14 @@ function boot() {
   function operator() {
     notice = null;
     pause(RESUME);
-    openOperator(operatorRoot, () => game.session, game.dispatch, () => { jumpReleased = false; });
+    openOperator(operatorRoot, () => game.session, game.dispatch, () => { jumpReleased = false; }, {
+      needed: () => store.damage === 'unsaved',
+      run() {
+        download('late-na-ko-damaged-records.txt', store.damagedText);
+        store.release();
+        persist(game.session);
+      },
+    });
   }
 
   const HOTKEYS = {
@@ -62,15 +76,17 @@ function boot() {
     F8: () => start(5),
     F9: () => start(10),
   };
+  // Reloading restarts the level without costing a life, so keep it out of easy reach.
+  // Capture phase, so it also works while the operator page has the keyboard.
+  addEventListener('keydown', e => {
+    if (game.run && (e.code === 'F5' || (e.ctrlKey && e.code === 'KeyR'))) e.preventDefault();
+    if (HOTKEYS[e.code]) e.preventDefault();
+  }, true);
   addEventListener('keydown', e => {
     audio.unlock();
-    // Reloading restarts the level without costing a life, so keep it out of easy reach.
-    if (game.run && (e.code === 'F5' || (e.ctrlKey && e.code === 'KeyR'))) e.preventDefault();
-    if (message === LOST && e.code === 'Enter') { hadPad = false; pause(RESUME); }
+    if (message === LOST && e.code === 'Enter') { padInUse = null; pause(RESUME); }
     const action = HOTKEYS[e.code];
-    if (!action) return;
-    e.preventDefault();
-    if (!e.repeat && operatorRoot.hidden) action();
+    if (action && !e.repeat && operatorRoot.hidden) action();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && !message) pause(RESUME); });
   addEventListener('blur', () => { if (!message) pause(RESUME); });
@@ -79,8 +95,8 @@ function boot() {
   function frame(time) {
     const pads = navigator.getGamepads();
     const input = connected(pads).map(readPad).reduce(merge, keyboard.read());
-    if (game.run && connected(pads).length) hadPad = true;
-    if (game.run && padStatus(hadPad, pads) === 'lost') { if (message !== LOST) pause(LOST); }
+    if (game.run) padInUse = pickPad(padInUse, pads);
+    if (game.run && padStatus(padInUse, pads) === 'lost') { if (message !== LOST) pause(LOST); }
     else if (message === LOST) pause(RESUME);
 
     if (message === RESUME && operatorRoot.hidden) {

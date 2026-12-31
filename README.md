@@ -30,6 +30,8 @@ Keep the laptop keyboard away from players. The start keys work for anyone who c
 | Move | Left stick or d-pad | Arrows, or A and D |
 | Jump | A or B (hold for a higher jump) | Space, W or Up |
 
+On generic USB controllers, any of the four face buttons jumps. Try your controller before opening: brands differ.
+
 ## Prizes
 
 | Lives left | Paid ₱5 | Paid ₱10 |

@@ -4,7 +4,13 @@ const NEUTRAL = { left: false, right: false, jump: false };
 export function readPad(pad) {
   if (!pad) return NEUTRAL;
   const x = pad.axes[0] ?? 0, down = i => !!pad.buttons[i]?.pressed;
-  return { left: x < -DEADZONE || down(14), right: x > DEADZONE || down(15), jump: down(0) || down(1) };
+  const stick = { left: x < -DEADZONE, right: x > DEADZONE, jump: down(0) || down(1) };
+  if (pad.mapping === 'standard') return merge(stick, { left: down(14), right: down(15), jump: false });
+  // Generic USB pads: the d-pad is one "hat" axis and the face buttons come in any order.
+  const hat = pad.axes[9] ?? NaN, near = v => Math.abs(hat - v) < 0.08;
+  return merge(stick, {
+    left: [3 / 7, 5 / 7, 1].some(near), right: [-5 / 7, -3 / 7, -1 / 7].some(near), jump: down(2) || down(3),
+  });
 }
 
 export const merge = (a, b) => ({ left: a.left || b.left, right: a.right || b.right, jump: a.jump || b.jump });
@@ -23,7 +29,18 @@ export function createInputGate() {
 
 export const connected = pads => [...pads].filter(p => p?.connected);
 
-export const padStatus = (hadPad, pads) => (hadPad && connected(pads).length === 0 ? 'lost' : 'ok');
+const active = pad => { const i = readPad(pad); return i.left || i.right || i.jump; };
+
+// Index of the pad being played with: the one giving input, else the current one, else the first.
+export function pickPad(current, pads) {
+  const all = connected(pads), busy = all.filter(active);
+  if (busy.length && !busy.some(p => p.index === current)) return busy[0].index;
+  return current ?? all[0]?.index ?? null;
+}
+
+// A spare pad must not hide that the one in use has dropped out.
+export const padStatus = (current, pads) =>
+  (current !== null && !connected(pads).some(p => p.index === current) ? 'lost' : 'ok');
 
 const KEYS = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',

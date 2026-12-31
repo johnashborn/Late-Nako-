@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newSession, reduce } from '../src/session.js';
-import { KEY, load, save } from '../src/storage.js';
+import { KEY, load, save, openStore } from '../src/storage.js';
 
 const memory = (init = {}) => {
   const m = new Map(Object.entries(init));
@@ -51,4 +51,23 @@ test('a backup that cannot be written is reported', () => {
 });
 test('healthy or missing data reports no damage', () => {
   load(memory(), { onDamage: () => assert.fail() });
+});
+test('unsaved damaged records are never overwritten until released', () => {
+  const m = new Map([[KEY, 'old money records']]);
+  let room = false;
+  const storage = { getItem: k => m.get(k) ?? null, setItem(k, v) { if (k !== KEY && !room) throw new Error('full'); m.set(k, v); } };
+  const store = openStore(storage, 1);
+  assert.equal(store.damage, 'unsaved');
+  assert.equal(store.damagedText, 'old money records');
+  assert.equal(store.save(started), false);
+  assert.equal(m.get(KEY), 'old money records');
+  store.release();
+  assert.equal(store.damage, null);
+  assert.equal(store.save(started), true);
+  assert.deepEqual(load(storage), started);
+});
+test('a store with a kept backup, or healthy data, saves at once', () => {
+  const bad = openStore(memory({ [KEY]: 'bad' }), 1), good = openStore(memory(), 1);
+  assert.deepEqual([bad.damage, good.damage], ['kept', null]);
+  assert.deepEqual([bad.save(started), good.save(started)], [true, true]);
 });
