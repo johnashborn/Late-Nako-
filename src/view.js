@@ -24,6 +24,9 @@ export function trapView(def, live) {
 
 export const payoutRows = () => [3, 2, 1].map(lives => ({ lives, prizes: STAKES.map(s => prizeFor(s, lives)) }));
 
+const count = lives => `${lives || 'No'} ${lives === 1 ? 'life' : 'lives'} left`;
+export const deathText = lives => `You died! ${count(lives)}`;
+
 export function resultText({ livesLeft, prize }) {
   if (livesLeft === 0) return { title: 'GAME OVER', detail: 'No lives left. The traps win this one.' };
   return { title: `YOU WIN ₱${prize}`, detail: `Finished with ${livesLeft} ${livesLeft === 1 ? 'life' : 'lives'} left` };

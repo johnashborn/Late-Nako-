@@ -1,7 +1,7 @@
 import { STAKES, START_LIVES } from './config.js';
 import { LEVELS } from './levels/index.js';
 import { GAME_TITLE } from './theme.js';
-import { payoutRows, resultText } from './view.js';
+import { payoutRows, resultText, deathText } from './view.js';
 
 const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 7a6 6 0 0 1 11-3.3A6 6 0 0 1 23 7c0 4.500-4 8-11 14z"/></svg>';
 const hearts = n => Array.from({ length: START_LIVES }, (_, i) => `<i class="heart${i < n ? '' : ' lost'}">${HEART}</i>`).join('');
@@ -20,7 +20,7 @@ function idleHtml() {
 function hudHtml({ hud, layout, run }) {
   const dots = layout.segments.map((_, i) => `<b class="${i < run.segmentIndex ? 'done' : i === run.segmentIndex ? 'now' : ''}"></b>`).join('');
   return `<div class="hud"><div class="lives" aria-label="${hud.lives} lives left">${hearts(hud.lives)}</div>
-    <div class="route"><span>${LEVELS[layout.levelIndex].name}</span><div>${dots}</div></div><div class="stake">₱${hud.stake}</div></div>`;
+    <div class="route"><span>${LEVELS[layout.levelIndex].name}</span><div>${dots}</div></div><div class="stake">₱${hud.stake}</div></div>${run.status === 'dead' ? `<div class="died" role="alert">${deathText(hud.lives)}</div>` : ''}`;
 }
 
 function resultHtml({ session }) {

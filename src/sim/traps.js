@@ -1,5 +1,5 @@
 import { TILE } from '../config.js';
-import { HEIGHT, PLAYER_W, PLAYER_H, overlaps, playerBox } from './physics.js';
+import { HEIGHT, PLAYER_W, PLAYER_H, overlaps, playerBox, hurtBox } from './physics.js';
 
 export const DOOR_W = 16;
 export const DOOR_H = 32;
@@ -50,7 +50,7 @@ export function updateTrap(def, live, player, isSolid, events) {
         live.up = true;
         events.push('spike');
       }
-      return overlaps(box, spikeBox(def.x, def.y, def.w));
+      return overlaps(hurtBox(player), spikeBox(def.x, def.y, def.w));
     }
     case 'fallCeiling': {
       if (live.phase === 'idle') {
@@ -69,7 +69,12 @@ export function updateTrap(def, live, player, isSolid, events) {
         break;
       }
       if (live.y > HEIGHT) live.phase = 'gone';
-      return overlaps(box, { x: def.x * TILE + 1, y: live.y, w: def.w * TILE - 2, h: def.h * TILE });
+      const block = { x: def.x * TILE, y: live.y, w: def.w * TILE, h: def.h * TILE };
+      if (overlaps(hurtBox(player), block)) return true;
+      // Landed on the player's edge without hitting them: nudge them clear of the new wall.
+      if (live.phase === 'landed' && overlaps(box, block))
+        player.x = centre(box).x < centre(block).x ? block.x - PLAYER_W : block.x + block.w;
+      return false;
     }
     case 'door': {
       const a = centre(box), b = centre(doorBox(def, live));

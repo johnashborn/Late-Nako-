@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tileView, trapView, payoutRows, resultText } from '../src/view.js';
+import { tileView, trapView, payoutRows, resultText, deathText } from '../src/view.js';
 import { UNIFORM } from '../src/theme.js';
 import { createAudio, SOUNDS } from '../src/audio.js';
 import { createSegment } from '../src/sim/segment.js';
@@ -47,4 +47,7 @@ test('sounds exist for every game event and stay silent before unlock', () => {
     assert.ok(SOUNDS[name], name);
     assert.doesNotThrow(() => audio.play(name));
   }
+});
+test('a death says what it cost', () => {
+  assert.deepEqual([2, 1, 0].map(deathText), ['You died! 2 lives left', 'You died! 1 life left', 'You died! No lives left']);
 });

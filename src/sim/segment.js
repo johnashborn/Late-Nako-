@@ -1,5 +1,5 @@
 import { TILE, COLS, ROWS } from '../config.js';
-import { WIDTH, HEIGHT, PLAYER_W, PLAYER_H, COYOTE, applyInput, moveX, moveY, overlaps, playerBox } from './physics.js';
+import { WIDTH, HEIGHT, PLAYER_W, PLAYER_H, COYOTE, applyInput, moveX, moveY, overlaps, playerBox, hurtBox } from './physics.js';
 import { initTrap, updateTrap, moverPos, doorBox, spikeBox } from './traps.js';
 
 export function createSegment(def) {
@@ -83,7 +83,7 @@ export function stepSegment(def, prev, input) {
 }
 
 function touchesSpikes(def, p) {
-  const box = playerBox(p);
+  const box = hurtBox(p);
   for (let y = Math.max(0, Math.floor(p.y / TILE)); y <= Math.min(ROWS - 1, Math.floor((p.y + PLAYER_H) / TILE)); y++)
     for (let x = Math.max(0, Math.floor(p.x / TILE)); x <= Math.min(COLS - 1, Math.floor((p.x + PLAYER_W) / TILE)); x++)
       if (def.rows[y][x] === '^' && overlaps(box, spikeBox(x, y, 1))) return true;

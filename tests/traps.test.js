@@ -85,3 +85,23 @@ test('a finished segment ignores further steps', () => {
   assert.equal(stepSegment(def, st, RIGHT).status, 'cleared');
   assert.deepEqual(stepSegment(def, st, RIGHT).events, []);
 });
+
+// A box edge can reach a trap before the drawn student does. Only a real touch may kill.
+const beside = (def, x) => steps(def, at(def, 0, 13, { x }), NONE, 1);
+test('spikes spare a player whose body has not reached them', () => {
+  const still = flat([], g => { g[12][10] = '^'; });
+  const popped = flat([{ type: 'popSpike', x: 10, y: 12, w: 1, trigger: zone(0, 30), delay: 0 }]);
+  for (const def of [still, popped]) {
+    assert.equal(beside(def, 155).status, 'playing');
+    assert.equal(beside(def, 171).status, 'playing');
+    assert.equal(beside(def, 163).status, 'dead');
+  }
+});
+test('a ceiling that lands on the very edge of the player pushes them aside', () => {
+  const def = flat([{ type: 'fallCeiling', x: 10, y: 2, w: 2, h: 2, trigger: zone(0, 30), delay: 0, speed: 6 }],
+    g => { for (const y of [2, 3]) for (const x of [10, 11]) g[y][x] = '#'; });
+  const left = steps(def, at(def, 0, 13, { x: 152 }), NONE, 60);
+  assert.deepEqual([left.status, left.player.x], ['playing', 150]);
+  const right = steps(def, at(def, 0, 13, { x: 190 }), NONE, 60);
+  assert.deepEqual([right.status, right.player.x], ['playing', 192]);
+});

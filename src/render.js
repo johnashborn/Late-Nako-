@@ -96,7 +96,7 @@ export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const cache = new Map();
   let scale = 1, ox = 0, oy = 0, particles = [], shake = 0, stride = 0, facing = 1;
-  let track = { seg: null, doorX: 0, doorY: 0, rises: [] }, last = performance.now();
+  let track = { seg: null, doorX: 0, doorY: 0 }, last = performance.now();
 
   function resize() {
     const dpr = devicePixelRatio || 1;
@@ -156,7 +156,7 @@ export function createRenderer(canvas) {
   function world(view, time, dt) {
     const { layout, run } = view, def = layout.segments[run.segmentIndex], { seg } = run, pal = PALETTES[layout.levelIndex];
     if (track.def !== def || seg.tick < track.tick) {
-      track = { def, tick: 0, doorX: null, doorY: 0, rises: def.traps.map(() => 0), falls: def.traps.map(() => 0) };
+      track = { def, tick: 0, doorX: null, doorY: 0, deadFor: 0, falls: def.traps.map(() => 0) };
       particles = particles.filter(p => p.kind === 'paper');
       facing = 1;
     }
@@ -172,9 +172,8 @@ export function createRenderer(canvas) {
     def.traps.forEach((d, i) => {
       const live = seg.traps[i], v = trapView(d, live);
       if (d.type === 'popSpike' && v) {
-        const goal = v.up ? 1 : 0.22;
-        track.rises[i] += (goal - track.rises[i]) * Math.min(1, dt * 40);
-        spikes(ctx, d.x, d.y, d.w, track.rises[i]);
+        // Full height the moment they can hurt, so nobody dies to spikes they cannot see.
+        spikes(ctx, d.x, d.y, d.w, v.up ? 1 : 0.22);
       } else if (d.type === 'mover') {
         const w = d.w * T;
         ctx.fillStyle = 'rgba(0,0,0,.25)';
@@ -228,6 +227,20 @@ export function createRenderer(canvas) {
       ctx.translate(p.x + PLAYER_W / 2, p.y + PLAYER_H);
       ctx.scale(facing, 1);
       drawStudent(ctx, { stride, speed: Math.min(1, Math.abs(p.vx) / MAX_RUN), air: p.grounded ? 0 : p.vy < 0 ? -1 : 1, time });
+      ctx.restore();
+    } else {
+      // Knocked up and tumbling off the screen, so a death is unmistakable.
+      const p = seg.player, t = (track.deadFor += dt), launch = p.y > H ? 330 : 170;
+      ctx.fillStyle = DANGER;
+      ctx.globalAlpha = REDUCED ? 0 : Math.max(0, 0.4 - t * 1.6);
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.translate(p.x + PLAYER_W / 2, Math.min(p.y, H) + PLAYER_H / 2 - launch * t + 380 * t * t);
+      ctx.rotate(REDUCED ? 0 : t * 9 * facing);
+      ctx.translate(0, PLAYER_H / 2);
+      ctx.scale(facing, 1);
+      drawStudent(ctx, { stride: 0, speed: 0, air: 1, time });
       ctx.restore();
     }
   }

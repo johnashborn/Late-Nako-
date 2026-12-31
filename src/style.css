@@ -61,3 +61,5 @@ table { width: 100%; border-collapse: collapse; }
 .panel .recent { margin-top: 1.2em; font-size: .85em; }
 .panel caption { text-align: left; font-weight: 700; }
 .panel .refreshed { margin-top: 1em; color: #b3152a; font-weight: 700; }
+
+.died { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); padding: .35em .9em; border-radius: .5em; background: var(--danger); color: var(--ink); font-size: 2.2em; font-weight: 700; white-space: nowrap; }

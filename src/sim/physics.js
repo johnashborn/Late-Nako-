@@ -15,6 +15,9 @@ export const HEIGHT = ROWS * TILE;
 
 export const playerBox = p => ({ x: p.x, y: p.y, w: PLAYER_W, h: PLAYER_H });
 
+// The part of the player that traps can hurt: the drawn body, not the wider collision box.
+export const hurtBox = p => ({ x: p.x + 2.5, y: p.y + 2, w: PLAYER_W - 5, h: PLAYER_H - 3 });
+
 export const overlaps = (a, b) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
