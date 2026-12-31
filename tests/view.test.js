@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tileView, trapView, payoutRows, resultText, deathText } from '../src/view.js';
+import { tileView, trapView, payoutRows, resultText, deathText, escapeHtml } from '../src/view.js';
 import { UNIFORM } from '../src/theme.js';
 import { createAudio, SOUNDS } from '../src/audio.js';
 import { createSegment } from '../src/sim/segment.js';
@@ -50,4 +50,11 @@ test('sounds exist for every game event and stay silent before unlock', () => {
 });
 test('a death says what it cost', () => {
   assert.deepEqual([2, 1, 0].map(deathText), ['You died! 2 lives left', 'You died! 1 life left', 'You died! No lives left']);
+});
+test('a named result says who finished and how fast', () => {
+  assert.equal(resultText({ livesLeft: 2, prize: 10, stake: 5, name: 'JUN', ticks: 72 * 60 }).detail, 'JUN finished with 2 lives left in 1:12');
+  assert.equal(resultText({ livesLeft: 0, prize: 0, stake: 5, name: 'JUN', ticks: 60 }).detail, 'No lives left. The traps win this one.');
+});
+test('text from saved records is made safe for the page', () => {
+  assert.equal(escapeHtml('<img src=x onerror="a">&\''), '&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;');
 });

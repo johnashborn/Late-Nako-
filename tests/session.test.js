@@ -13,17 +13,18 @@ test('finishing with 3, 2 and 1 lives records the right prize for each stake', (
     prizes.forEach((prize, deaths) => {
       const s = reduce(run(stake, deaths), { type: 'finish', now: 2000 });
       assert.equal(s.phase, 'result');
-      assert.deepEqual(s.result, { livesLeft: 3 - deaths, prize, stake });
+      assert.deepEqual(s.result, { livesLeft: 3 - deaths, prize, stake, name: '', ticks: 0 });
       assert.equal(s.ledger.length, 1);
       const { id, ...entry } = s.ledger[0];
-      assert.deepEqual(entry, { at: 2000, stake, livesLeft: 3 - deaths, prize, difficulty: 'normal', voided: false, resumes: 0 });
+      assert.deepEqual(entry, { at: 2000, stake, livesLeft: 3 - deaths, prize, difficulty: 'normal', voided: false, resumes: 0,
+        name: '', ticks: 0, screen: 0, level: null, deaths: Array(deaths).fill(0) });
     });
 });
 test('third death ends the run with prize 0', () => {
   assert.equal(run(5, 2).phase, 'playing');
   const s = run(5, 3);
   assert.equal(s.phase, 'result');
-  assert.deepEqual(s.result, { livesLeft: 0, prize: 0, stake: 5 });
+  assert.deepEqual(s.result, { livesLeft: 0, prize: 0, stake: 5, name: '', ticks: 0 });
   assert.equal(s.ledger[0].prize, 0);
 });
 test('dying keeps the same seed', () => assert.equal(run(5, 1).active.seed, 9));
@@ -82,9 +83,9 @@ test('summary totals a fixed ledger', () => {
 });
 test('csv has a header and a line per entry', () => {
   const lines = toCsv(LEDGER).trim().split(/\r?\n/);
-  assert.equal(lines[0], 'id,date,stake,lives_left,prize,difficulty,voided,refreshes');
+  assert.equal(lines[0], 'id,date,name,stake,lives_left,prize,seconds,level,screen_reached,difficulty,voided,refreshes');
   assert.equal(lines.length, 6);
-  assert.equal(lines[2], '2,1970-01-01T00:00:00.002Z,10,3,40,normal,no,0');
+  assert.equal(lines[2], '2,1970-01-01T00:00:00.002Z,,10,3,40,,,,normal,no,0');
 });
 test('reaching a screen is remembered and never goes backwards', () => {
   let s = run(5, 0);
@@ -95,4 +96,45 @@ test('reaching a screen is remembered and never goes backwards', () => {
   assert.equal(reduce(s, { type: 'reach', screen: 3 }), s);
   assert.equal(reduce(s, { type: 'die', now: 1 }).active.screen, 3);
   assert.equal(reduce(newSession(), { type: 'reach', screen: 1 }).active, null);
+});
+
+const named = (name, id = 1, s = newSession()) => {
+  s = reduce(s, { type: 'start', stake: 5, seed: 9, now: 1000, name, level: 2 });
+  s = reduce(s, { type: 'time', ticks: 100 });
+  s = reduce(s, { type: 'die', now: 1, ticks: 130 });
+  s = reduce(s, { type: 'reach', screen: 1, ticks: 150 });
+  s = reduce(s, { type: 'die', now: 1, ticks: 170 });
+  return reduce(reduce(s, { type: 'finish', now: 5000 * id, ticks: 600 }), { type: 'clear' });
+};
+test('a run records its name, time, level, screen and where lives were lost', () => {
+  const { name, ticks, level, screen, deaths, livesLeft } = named(' maria ').ledger[0];
+  assert.deepEqual({ name, ticks, level, screen, deaths, livesLeft }, { name: 'MARIA', ticks: 600, level: 2, screen: 1, deaths: [0, 1], livesLeft: 1 });
+});
+test('time only moves forward and only while playing', () => {
+  const s = reduce(run(5, 0), { type: 'time', ticks: 60 });
+  assert.equal(s.active.ticks, 60);
+  assert.equal(reduce(s, { type: 'time', ticks: 60 }), s);
+  assert.equal(reduce(s, { type: 'time', ticks: 10 }), s);
+  assert.equal(reduce(newSession(), { type: 'time', ticks: 10 }).active, null);
+});
+test('renaming changes every run of that name in the day and nothing else', () => {
+  let s = named('MRIA', 1);
+  s = named('MRIA', 2, s);
+  s = named('JUN', 2, s);
+  s = named('MRIA', 9, s);
+  const next = reduce(s, { type: 'rename', from: 'MRIA', to: 'maria', since: 0, until: 20000 });
+  assert.deepEqual(next.ledger.map(e => e.name), ['MARIA', 'MARIA', 'JUN', 'MRIA']);
+  assert.equal(next.ledger[2], s.ledger[2]);
+  assert.equal(reduce(s, { type: 'rename', from: 'MRIA', to: ' . ', since: 0, until: 20000 }), s);
+  assert.equal(reduce(s, { type: 'rename', from: 'NOBODY', to: 'X', since: 0, until: 20000 }), s);
+});
+test('hiding a name can be undone and keeps the money', () => {
+  const s = named('RUDE'), range = { since: 0, until: 20000 };
+  const hidden = reduce(s, { type: 'hide', name: 'RUDE', hidden: true, ...range });
+  assert.equal(hidden.ledger[0].hidden, true);
+  assert.deepEqual(summary(hidden.ledger), summary(s.ledger));
+  assert.equal(reduce(hidden, { type: 'hide', name: 'RUDE', hidden: false, ...range }).ledger[0].hidden, false);
+});
+test('csv carries the name, seconds, level and screen', () => {
+  assert.match(toCsv(named('NIÑO').ledger).split('\r\n')[1], /^1,1970-01-01T00:00:05.000Z,NIÑO,5,1,5,10,3,2,normal,no,0$/);
 });

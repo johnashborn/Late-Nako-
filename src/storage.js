@@ -3,15 +3,19 @@ import { DIFFICULTIES, newSession } from './session.js';
 
 export const KEY = 'trap-platformer.v1';
 
+// Fields added later: older records lack them, but a wrong type means damage.
+const hasSoundExtras = ({ name = '', ticks = 0, deaths = [] }) =>
+  typeof name === 'string' && Number.isFinite(ticks) && Array.isArray(deaths);
+
 function isValid(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.ledger) || !DIFFICULTIES.includes(s.settings?.difficulty)) return false;
-  if (!s.ledger.every(e => e && Number.isFinite(e.stake) && Number.isFinite(e.prize) && Number.isFinite(e.at))) return false;
+  if (!s.ledger.every(e => e && Number.isFinite(e.stake) && Number.isFinite(e.prize) && Number.isFinite(e.at) && hasSoundExtras(e))) return false;
   if (s.phase === 'idle') return true;
   if (s.phase === 'result') return Number.isFinite(s.result?.prize);
   const a = s.active, screen = a?.screen ?? 0; // Older saves have no screen.
   return s.phase === 'playing' && !!a && STAKES.includes(a.stake) && DIFFICULTIES.includes(a.difficulty)
     && Number.isInteger(a.seed) && Number.isInteger(a.lives) && a.lives >= 1 && a.lives <= START_LIVES
-    && Number.isInteger(screen) && screen >= 0 && screen < SCREENS;
+    && Number.isInteger(screen) && screen >= 0 && screen < SCREENS && hasSoundExtras(a);
 }
 
 // Calls onDamage(kept) when saved records are unreadable; `kept` says whether a backup was made.

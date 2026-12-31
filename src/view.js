@@ -1,5 +1,9 @@
 import { STAKES, prizeFor } from './config.js';
+import { formatTime } from './leaderboard.js';
 import { solidAt } from './sim/segment.js';
+
+// In a 24 x 22 box.
+export const HEART_PATH = 'M12 21C5 15 1 11.5 1 7a6 6 0 0 1 11-3.3A6 6 0 0 1 23 7c0 4.5-4 8-11 14z';
 
 // How one solid terrain cell should appear right now.
 export function tileView(def, traps, x, y) {
@@ -27,7 +31,10 @@ export const payoutRows = () => [3, 2, 1].map(lives => ({ lives, prizes: STAKES.
 const count = lives => `${lives || 'No'} ${lives === 1 ? 'life' : 'lives'} left`;
 export const deathText = lives => `You died! ${count(lives)}`;
 
-export function resultText({ livesLeft, prize }) {
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ENTITIES[c]);
+
+export function resultText({ livesLeft, prize, name, ticks }) {
   if (livesLeft === 0) return { title: 'GAME OVER', detail: 'No lives left. The traps win this one.' };
-  return { title: `YOU WIN ₱${prize}`, detail: `Finished with ${livesLeft} ${livesLeft === 1 ? 'life' : 'lives'} left` };
+  return { title: `YOU WIN ₱${prize}`, detail: name ? `${name} finished with ${count(livesLeft)} in ${formatTime(ticks)}` : `Finished with ${count(livesLeft)}` };
 }

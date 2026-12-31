@@ -1,22 +1,26 @@
 import { createGame } from './game.js';
-import { createKeyboard, readPad, merge, connected, padStatus, pickPad } from './input.js';
+import { createKeyboard, readPad, merge, connected, padStatus, pickPad, readMenu, mergeMenu, createMenuRepeat } from './input.js';
+import { newPad, movePad, pressPad, typeKey, cleanName } from './name.js';
 import { advance } from './loop.js';
 import { openStore } from './storage.js';
 import { createRenderer } from './render.js';
 import { createUi } from './ui.js';
 import { createAudio } from './audio.js';
-import { openOperator, download } from './operator.js';
+import { openOperator } from './operator.js';
+import { download } from './dashboard.js';
 
 function boot() {
   const renderer = createRenderer(document.getElementById('game'));
   const ui = createUi(document.getElementById('ui'));
   const audio = createAudio();
   const keyboard = createKeyboard(window);
+  const menu = createMenuRepeat();
 
   const RESUME = 'Press jump to continue';
   const LOST = 'Reconnect the controller<br><small>or press Enter to use the keyboard</small>';
   const UNSAVED = 'Old records are damaged. Press F2 to download them before playing.';
   let warning = null, notice = null, message = null, padInUse = null, jumpReleased = false;
+  let naming = null; // { stake, pad } while a paid player is choosing a name
 
   const store = openStore(localStorage, Date.now());
   if (store.damage === 'kept') notice = 'Old records could not be read. A backup copy was kept.';
@@ -51,16 +55,38 @@ function boot() {
     // The owner must claim the PIN before the first player sits down.
     // Damaged records must be rescued first, or the new run could not be saved.
     if (!game.session.settings.pin || store.damage === 'unsaved') { operator(); return; }
+    // The run is recorded only once there is a name. Pressing the other key corrects the stake.
+    naming = { stake, pad: naming?.pad ?? newPad() };
+    menu.reset();
+  }
+
+  function editName(pad) {
+    if (!pad.done) { naming.pad = pad; return; }
+    const { stake } = naming;
+    naming = null;
     message = null;
     padInUse = null;
-    game.dispatch({ type: 'start', stake });
+    game.dispatch({ type: 'start', stake, name: cleanName(pad.text) });
+  }
+  const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  function nameKey(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey || (e.repeat && e.key !== 'Backspace')) return;
+    if (e.code === 'Escape') naming = null;
+    else editName(ARROWS[e.code] ? movePad(naming.pad, ARROWS[e.code]) : typeKey(naming.pad, e.key));
+  }
+  function nameButtons(pressed) {
+    for (const press of pressed) {
+      if (!naming) return;
+      editName(press === 'ok' ? pressPad(naming.pad) : press === 'del' ? typeKey(naming.pad, 'Backspace')
+        : press === 'start' ? typeKey(naming.pad, 'Enter') : movePad(naming.pad, press));
+    }
   }
 
   const operatorRoot = document.getElementById('operator');
   function operator() {
     notice = null;
     pause(RESUME);
-    openOperator(operatorRoot, () => game.session, game.dispatch, () => { jumpReleased = false; }, {
+    openOperator(operatorRoot, () => game.session, game.dispatch, () => { jumpReleased = false; menu.reset(); }, {
       needed: () => store.damage === 'unsaved',
       run() {
         download('late-na-ko-damaged-records.txt', store.damagedText);
@@ -72,7 +98,7 @@ function boot() {
 
   const HOTKEYS = {
     F2: operator,
-    F7: () => game.dispatch({ type: 'clear' }),
+    F7: () => { naming = null; game.dispatch({ type: 'clear' }); },
     F8: () => start(5),
     F9: () => start(10),
   };
@@ -86,7 +112,8 @@ function boot() {
     audio.unlock();
     if (message === LOST && e.code === 'Enter') { padInUse = null; pause(RESUME); }
     const action = HOTKEYS[e.code];
-    if (action && !e.repeat && operatorRoot.hidden) action();
+    if (!operatorRoot.hidden) return;
+    if (action) { if (!e.repeat) action(); } else if (naming) nameKey(e);
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && !message) pause(RESUME); });
   addEventListener('blur', () => { if (!message) pause(RESUME); });
@@ -95,6 +122,7 @@ function boot() {
   function frame(time) {
     const pads = navigator.getGamepads();
     const input = connected(pads).map(readPad).reduce(merge, keyboard.read());
+    if (naming && operatorRoot.hidden) nameButtons(menu.poll(connected(pads).map(readMenu).reduce(mergeMenu, readMenu(null)), time));
     if (game.run) padInUse = pickPad(padInUse, pads);
     if (game.run && padStatus(padInUse, pads) === 'lost') { if (message !== LOST) pause(LOST); }
     else if (message === LOST) pause(RESUME);
@@ -110,7 +138,7 @@ function boot() {
     accumulatorMs = step.accumulatorMs;
     if (!message) for (let i = 0; i < step.ticks; i++) game.tick(input);
 
-    const view = { session: game.session, layout: game.layout, run: game.run, hud: game.hud, message, warning: warning ?? notice };
+    const view = { session: game.session, layout: game.layout, run: game.run, hud: game.hud, ticks: game.ticks, naming, message, warning: warning ?? notice };
     renderer.draw(view);
     ui.update(view);
     requestAnimationFrame(frame);

@@ -83,3 +83,13 @@ test('an impossible screen number counts as damaged data', () => {
     assert.deepEqual(load(memory({ [KEY]: JSON.stringify(bad) })), newSession());
   }
 });
+test('records from before names existed still load', () => {
+  const old = { ...newSession(), ledger: [{ id: 1, at: 1, stake: 5, livesLeft: 3, prize: 20, difficulty: 'normal', voided: false }] };
+  assert.deepEqual(load(memory({ [KEY]: JSON.stringify(old) })), old);
+});
+test('a record whose new fields have the wrong type counts as damaged', () => {
+  for (const extra of [{ name: 5 }, { ticks: 'x' }, { deaths: 3 }]) {
+    const bad = { ...newSession(), ledger: [{ id: 1, at: 1, stake: 5, livesLeft: 3, prize: 20, difficulty: 'normal', voided: false, ...extra }] };
+    assert.deepEqual(load(memory({ [KEY]: JSON.stringify(bad) })), newSession());
+  }
+});

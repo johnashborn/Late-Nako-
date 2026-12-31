@@ -65,8 +65,27 @@ test('a saved run resumes with its lives, seed and difficulty', () => {
   dieOnce(game);
   const again = make(structuredClone(game.session)).game;
   assert.deepEqual(again.layout, game.layout);
-  assert.deepEqual(again.hud, { lives: 2, stake: 10 });
+  assert.deepEqual(again.hud, { lives: 2, stake: 10, name: '' });
   assert.equal(again.run.status, 'playing');
+});
+test('playing time counts moves, not the death animation or pauses, and survives a refresh', () => {
+  const { game, saved } = make();
+  game.dispatch({ type: 'start', stake: 5, name: 'jun' });
+  assert.equal(typeof game.session.active.level, 'number');
+  assert.equal(game.session.active.level, game.layout.levelIndex);
+  for (let i = 0; i < 59; i++) game.tick(NONE);
+  assert.equal(game.ticks, 59);
+  assert.equal(saved.at(-1).active.ticks, 0);
+  game.tick(NONE);
+  assert.equal(saved.at(-1).active.ticks, 60);
+  assert.equal(make(structuredClone(saved.at(-1))).game.ticks, 60);
+  dieOnce(game);
+  const atDeath = game.ticks;
+  assert.equal(game.session.active.ticks, atDeath);
+  for (let i = 0; i < 45; i++) game.tick(NONE);
+  assert.equal(game.ticks, atDeath);
+  game.tick(NONE);
+  assert.equal(game.ticks, atDeath + 1);
 });
 test('void drops the run', () => {
   const { game } = make();
