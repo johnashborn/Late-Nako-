@@ -80,6 +80,16 @@ export async function checkLevel(n) {
         for (const row of grid) assert.doesNotMatch(row.join(''), /\^{3}/, `variant ${v + 1}`);
       }
     });
+    // Spikes on the first tile after a jump leave a landing strip a few pixels wide.
+    test(`${name} slot ${s + 1} spikes leave a whole tile to land on`, () => {
+      for (const [v, { def }] of slot.variants.entries()) {
+        const spikes = def.traps.filter(t => t.type === 'popSpike');
+        def.rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '^') spikes.push({ x, y }); }));
+        const spiked = (x, y) => spikes.some(t => t.y === y && x >= t.x && x < t.x + (t.w ?? 1));
+        for (const t of spikes) if (!spiked(t.x - 1, t.y))
+          assert.equal(def.rows[t.y + 1][t.x - 1], '#', `variant ${v + 1}: ${JSON.stringify(t)}`);
+      }
+    });
     test(`${name} slot ${s + 1} fake floors and spikes sit where a player can stand`, () => {
       for (const [v, { def }] of slot.variants.entries()) for (const t of def.traps) {
         if (t.type !== 'fakeFloor' && t.type !== 'popSpike') continue;
