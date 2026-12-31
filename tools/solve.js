@@ -50,14 +50,14 @@ function estimator(def) {
   };
 }
 
-function search(def, { grid, weight, maxNodes, maxTicks = 1200, budgetMs = Infinity }) {
+function search(def, { grid, weight, maxNodes, maxTicks = 1200, budgetMs = Infinity, start = createSegment(def) }) {
   const remaining = estimator(def), began = performance.now();
   let count = 0;
   const buckets = [];
   const push = node => (buckets[Math.max(node.st.tick + weight * remaining(node.st), floor)] ??= []).push(node);
   const seen = new Set();
   let floor = 0;
-  push({ st: createSegment(def), parent: null, action: null, ticks: 0 });
+  push({ st: start, parent: null, action: null, ticks: 0 });
   for (; floor < buckets.length; floor++) {
     while (buckets[floor]?.length) {
       const node = buckets[floor].pop();

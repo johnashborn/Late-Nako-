@@ -17,8 +17,9 @@ export function buildLayout(seed, difficulty) {
 const enter = (layout, segmentIndex, events) =>
   ({ segmentIndex, seg: createSegment(layout.segments[segmentIndex]), status: 'playing', events });
 
-export function createRun(seed, difficulty) {
-  return enter(buildLayout(seed, difficulty), 0, []);
+// `screen` is where to start: 0 for a new run, or the screen the player died on.
+export function createRun(seed, difficulty, screen = 0) {
+  return enter(buildLayout(seed, difficulty), screen, []);
 }
 
 export function stepRun(layout, run, input) {

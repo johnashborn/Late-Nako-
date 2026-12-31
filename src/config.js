@@ -1,5 +1,6 @@
 export const STAKES = [5, 10];
 export const START_LIVES = 3;
+export const SCREENS = 8; // per level
 export const TICK_RATE = 60;
 export const TILE = 16;
 export const COLS = 30;

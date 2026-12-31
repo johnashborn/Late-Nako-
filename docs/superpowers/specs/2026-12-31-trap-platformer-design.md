@@ -17,7 +17,7 @@ A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played
 - Full screen in the laptop's browser, no internet needed.
 - One player at a time; controller, with keyboard as backup.
 - Operator takes cash, then presses a hidden key for a PHP 5 or PHP 10 run. Players cannot start a run.
-- One paid run is one level, about 60-90 seconds for a clean clear. A death costs a life and restarts the level.
+- One paid run is one level, about 60-90 seconds for a clean clear. A death costs a life and restarts the screen the player died on (owner, 2026-12-31; it used to restart the whole level).
 - Traps: fake floors, pop-up spikes, falling ceilings, moving platforms, a finish door that runs away.
 - Several levels. Trap layout varies between runs but is identical across the 3 lives of one run.
 - Result screen shows lives left and prize, and stays until the operator clears it.
@@ -46,6 +46,6 @@ Online play, digital payments, simultaneous multiplayer, player accounts.
 - Fixed-timestep simulation, so a run plays the same regardless of screen refresh rate.
 - Each run has a seed. The seed picks a level and one hand-authored variant per trap slot; an automated check proves each allowed combination can be cleared.
 - Controller disconnect pauses the run and shows a reconnect message.
-- Records are kept in the browser's local storage, with an export button. The active run is saved too, so a refresh resumes with the same seed and lives at the level start.
+- Records are kept in the browser's local storage, with an export button. The active run is saved too, so a refresh resumes with the same seed and lives on the screen reached.
 - The PIN deters players; it is not strong security. The owner sets it on first launch.
 - Fullscreen is started by the operator's key press, since browsers require one.

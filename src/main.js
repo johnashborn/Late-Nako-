@@ -76,7 +76,7 @@ function boot() {
     F8: () => start(5),
     F9: () => start(10),
   };
-  // Reloading restarts the level without costing a life, so keep it out of easy reach.
+  // Reloading restarts the screen without costing a life, so keep it out of easy reach.
   // Capture phase, so it also works while the operator page has the keyboard.
   addEventListener('keydown', e => {
     if (game.run && (e.code === 'F5' || (e.ctrlKey && e.code === 'KeyR'))) e.preventDefault();

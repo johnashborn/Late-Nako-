@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame } from '../src/game.js';
 import { newSession } from '../src/session.js';
 import { solve } from '../tools/solve.js';
+import { createSegment } from '../src/sim/segment.js';
 import { NONE, RIGHT, JUMP } from './helpers.js';
 
 const make = (session = newSession()) => {
@@ -21,7 +22,7 @@ test('a life is saved at the moment of death', () => {
   assert.equal(saved.at(-1).active.lives, 2);
   assert.equal(game.run.status, 'dead');
 });
-test('respawn comes 45 ticks later at the level start with the same layout', () => {
+test('dying on the first screen respawns there 45 ticks later with the same layout', () => {
   const { game } = make();
   game.dispatch({ type: 'start', stake: 5 });
   const { layout } = game;
@@ -115,4 +116,44 @@ test('jump held across a screen change does not jump on the next screen', () => 
   }
   assert.equal(game.run.segmentIndex, 1);
   assert.equal(game.run.seg.player.grounded, true);
+});
+
+// Plays screens perfectly until the player stands on screen `index` (counted from 0).
+const reach = (game, index) => {
+  while (game.run.segmentIndex < index) {
+    const screen = game.run.segmentIndex;
+    game.tick(NONE); // Lets go of jump, as the input gate asks after every screen change.
+    const from = solve(game.layout.segments[screen], { start: game.run.seg });
+    for (const input of from) if (game.run.segmentIndex === screen) game.tick(input);
+    assert.equal(game.run.segmentIndex, screen + 1);
+  }
+};
+test('dying on a later screen respawns on that screen, at rest, with its traps reset', () => {
+  const { game } = make();
+  game.dispatch({ type: 'start', stake: 5 });
+  reach(game, 2);
+  dieOnce(game);
+  assert.equal(game.run.status, 'dead');
+  for (let i = 0; i < 45; i++) game.tick(NONE);
+  assert.equal(game.run.status, 'playing');
+  assert.equal(game.run.segmentIndex, 2);
+  assert.equal(game.session.active.lives, 2);
+  assert.deepEqual(game.run.seg, createSegment(game.layout.segments[2]));
+});
+test('a refresh resumes on the screen the player had reached', () => {
+  const { game, saved } = make();
+  game.dispatch({ type: 'start', stake: 5 });
+  reach(game, 1);
+  assert.equal(saved.at(-1).active.screen, 1);
+  const again = make(structuredClone(saved.at(-1))).game;
+  assert.equal(again.run.segmentIndex, 1);
+  assert.deepEqual(again.layout, game.layout);
+});
+test('the next paid run starts from the first screen', () => {
+  const { game } = make();
+  game.dispatch({ type: 'start', stake: 5 });
+  reach(game, 1);
+  game.dispatch({ type: 'void' });
+  game.dispatch({ type: 'start', stake: 5 });
+  assert.equal(game.run.segmentIndex, 0);
 });

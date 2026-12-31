@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { SCREENS } from '../src/config.js';
 import { LEVELS } from '../src/levels/index.js';
 import { Worker } from 'node:worker_threads';
 import { createSegment, stepSegment } from '../src/sim/segment.js';
@@ -33,7 +34,7 @@ export async function checkLevel(n) {
   const level = LEVELS[n], name = `L${n + 1}`;
   const solutions = await solveLevel(n);
   test(`${name} has 8 slots of tiers 1,2,2,3`, () => {
-    assert.equal(level.slots.length, 8);
+    assert.equal(level.slots.length, SCREENS);
     for (const s of level.slots) assert.deepEqual(s.variants.map(v => v.tier), [1, 2, 2, 3]);
   });
   level.slots.forEach((slot, s) => {

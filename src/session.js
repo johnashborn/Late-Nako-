@@ -29,12 +29,15 @@ export function reduce(s, action) {
         phase: 'playing',
         active: {
           id: (s.ledger.at(-1)?.id ?? 0) + 1, seed: action.seed, stake: action.stake,
-          difficulty: s.settings.difficulty, lives: START_LIVES, startedAt: action.now, resumes: 0,
+          difficulty: s.settings.difficulty, lives: START_LIVES, startedAt: action.now, resumes: 0, screen: 0,
         },
       };
     // The page was reloaded mid-run. Counted so the operator can spot someone dodging deaths.
     case 'resume':
       return playing ? { ...s, active: { ...s.active, resumes: (s.active.resumes ?? 0) + 1 } } : s;
+    // The player got to a new screen (counted from 0). Deaths and refreshes restart from it.
+    case 'reach':
+      return playing && action.screen > (s.active.screen ?? 0) ? { ...s, active: { ...s.active, screen: action.screen } } : s;
     case 'die': {
       if (!playing) return s;
       const lives = s.active.lives - 1;

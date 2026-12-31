@@ -71,3 +71,15 @@ test('a store with a kept backup, or healthy data, saves at once', () => {
   assert.deepEqual([bad.damage, good.damage], ['kept', null]);
   assert.deepEqual([bad.save(started), good.save(started)], [true, true]);
 });
+test('a run saved before screens were remembered still loads', () => {
+  const old = structuredClone(started);
+  delete old.active.screen;
+  assert.deepEqual(load(memory({ [KEY]: JSON.stringify(old) })), old);
+});
+test('an impossible screen number counts as damaged data', () => {
+  for (const screen of [-1, 8, 1.5, 'x']) {
+    const bad = structuredClone(started);
+    bad.active.screen = screen;
+    assert.deepEqual(load(memory({ [KEY]: JSON.stringify(bad) })), newSession());
+  }
+});

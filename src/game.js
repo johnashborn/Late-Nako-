@@ -10,9 +10,9 @@ export function createGame({ session, onSave, now, newSeed, onEvents = () => {} 
   let layout = null, run = null, hud = null, deadFor = 0;
 
   function begin() {
-    const { seed, difficulty, lives, stake } = session.active;
+    const { seed, difficulty, lives, stake, screen = 0 } = session.active;
     layout ??= buildLayout(seed, difficulty);
-    run = createRun(seed, difficulty);
+    run = createRun(seed, difficulty, screen);
     hud = { lives, stake };
     deadFor = 0;
     gate.reset();
@@ -56,7 +56,10 @@ export function createGame({ session, onSave, now, newSeed, onEvents = () => {} 
       }
       const screen = run.segmentIndex;
       run = stepRun(layout, run, input);
-      if (run.segmentIndex !== screen) gate.reset();
+      if (run.segmentIndex !== screen) {
+        gate.reset();
+        apply({ type: 'reach', screen: run.segmentIndex });
+      }
       if (run.events.length) onEvents(run.events, run, layout);
       if (run.status === 'dead') {
         apply({ type: 'die', now: now() });

@@ -86,3 +86,13 @@ test('csv has a header and a line per entry', () => {
   assert.equal(lines.length, 6);
   assert.equal(lines[2], '2,1970-01-01T00:00:00.002Z,10,3,40,normal,no,0');
 });
+test('reaching a screen is remembered and never goes backwards', () => {
+  let s = run(5, 0);
+  assert.equal(s.active.screen, 0);
+  s = reduce(s, { type: 'reach', screen: 3 });
+  assert.equal(s.active.screen, 3);
+  assert.equal(reduce(s, { type: 'reach', screen: 2 }), s);
+  assert.equal(reduce(s, { type: 'reach', screen: 3 }), s);
+  assert.equal(reduce(s, { type: 'die', now: 1 }).active.screen, 3);
+  assert.equal(reduce(newSession(), { type: 'reach', screen: 1 }).active, null);
+});

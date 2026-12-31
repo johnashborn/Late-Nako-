@@ -81,7 +81,7 @@ export function openOperator(root, getSession, dispatch, onClose, rescue) {
     const { ledger, settings, phase, active } = getSession();
     const rows = reportRows(ledger, Date.now()).map(([label, today, all]) => `<tr><th scope="row">${label}</th><td>${today}</td><td>${all}</td></tr>`).join('');
     const recent = recentRows(ledger).map(([time, ...cells]) => `<tr><th scope="row">${time}</th>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
-    const refreshed = active?.resumes ? `<p class="refreshed">This run's page has been refreshed ${active.resumes}x. Refreshing restarts the level without costing a life.</p>` : '';
+    const refreshed = active?.resumes ? `<p class="refreshed">This run's page has been refreshed ${active.resumes}x. Refreshing restarts the screen without costing a life.</p>` : '';
     const option = (value, text) => `<label><input type="radio" name="difficulty" value="${value}"${settings.difficulty === value ? ' checked' : ''}> ${text}</label>`;
     const damaged = rescue?.needed() ? `<p class="refreshed">Your old records are damaged and only exist here. Download them before starting a new game.</p>
       <div class="actions"><button id="rescue" class="danger">Download old records</button></div>` : '';
