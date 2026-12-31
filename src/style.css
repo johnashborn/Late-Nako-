@@ -40,3 +40,20 @@ table { width: 100%; border-collapse: collapse; }
 
 .message { position: absolute; inset: 0; display: grid; place-content: center; padding: 10%; text-align: center; font-size: 2.4em; font-weight: 700; background: #10172cd6; }
 .warning { position: absolute; bottom: 1em; left: 50%; transform: translateX(-50%); padding: .5em 1em; border-radius: .6em; background: var(--danger); color: var(--ink); font-weight: 700; }
+
+#operator:not([hidden]) { position: fixed; inset: 0; display: grid; place-content: center; background: #10172ce6; font-size: calc(var(--unit) * 1.6); }
+.panel { width: calc(var(--unit) * 52); padding: 2em 2.2em; border-radius: 1em; background: var(--paper); color: var(--ink); }
+.panel h2 { font-size: 1.9em; margin-bottom: .6em; }
+.panel input[type=password] { display: block; width: 100%; margin: .6em 0; padding: .5em .7em; font: inherit; border: 2px solid var(--ink); border-radius: .5em; }
+.panel th, .panel td { padding: .45em 0; text-align: right; border-bottom: 1px solid #10172c26; font-variant-numeric: tabular-nums; }
+.panel th:first-child { text-align: left; font-weight: 400; }
+.panel td { font-weight: 700; }
+.panel fieldset { margin: 1.4em 0; border: 0; padding: 0; }
+.panel legend { margin-bottom: .4em; }
+.panel fieldset label { margin-right: 1.6em; }
+.panel input[type=radio] { width: 1em; height: 1em; }
+#pin-error { min-height: 1.4em; color: #b3152a; }
+.actions { display: flex; flex-wrap: wrap; gap: .7em; }
+.panel button { padding: .6em 1.1em; font: inherit; font-weight: 700; color: var(--paper); background: var(--ink); border: 0; border-radius: .5em; cursor: pointer; }
+.panel button.danger { background: #b3152a; }
+.panel :focus-visible { outline: 3px solid #1f6fd6; outline-offset: 2px; }

@@ -5,6 +5,7 @@ import { load, save } from './storage.js';
 import { createRenderer } from './render.js';
 import { createUi } from './ui.js';
 import { createAudio } from './audio.js';
+import { openOperator } from './operator.js';
 
 const renderer = createRenderer(document.getElementById('game'));
 const ui = createUi(document.getElementById('ui'));
@@ -42,7 +43,14 @@ function start(stake) {
   game.dispatch({ type: 'start', stake });
 }
 
+const operatorRoot = document.getElementById('operator');
+function operator() {
+  pause(RESUME);
+  openOperator(operatorRoot, () => game.session, game.dispatch, () => { jumpReleased = false; });
+}
+
 const HOTKEYS = {
+  F2: operator,
   F7: () => game.dispatch({ type: 'clear' }),
   F8: () => start(5),
   F9: () => start(10),
@@ -52,7 +60,7 @@ addEventListener('keydown', e => {
   const action = HOTKEYS[e.code];
   if (!action) return;
   e.preventDefault();
-  if (!e.repeat) action();
+  if (!e.repeat && operatorRoot.hidden) action();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !message) pause(RESUME); });
 
@@ -64,7 +72,7 @@ function frame(time) {
   if (game.run && padStatus(hadPad, pads) === 'lost') { if (message !== LOST) pause(LOST); }
   else if (message === LOST) pause(RESUME);
 
-  if (message === RESUME) {
+  if (message === RESUME && operatorRoot.hidden) {
     if (!input.jump) jumpReleased = true;
     else if (jumpReleased) { message = null; game.resetInput(); }
   }
