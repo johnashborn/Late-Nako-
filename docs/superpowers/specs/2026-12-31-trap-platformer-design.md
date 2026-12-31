@@ -14,7 +14,8 @@ A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played
 | 0 (game over) | 0 | 0 |
 
 ## Goals
-- Full screen in the laptop's browser, no internet needed.
+- Full screen, no internet needed.
+- Opens as an app, without starting Laragon (owner, 2026-12-31). (call) One small Windows program carries the game's files and shows them in an Edge window with its own records. Electron was passed over because it is over 100 MB. Edge must never sign in to the owner's account there, since it would copy passwords and history onto the booth's screen.
 - One player at a time; controller, with keyboard as backup.
 - Operator takes cash, then presses a hidden key for a PHP 5 or PHP 10 run. Players cannot start a run.
 - One paid run is one level, about 60-90 seconds for a clean clear. A death costs a life and restarts the screen the player died on (owner, 2026-12-31; it used to restart the whole level).

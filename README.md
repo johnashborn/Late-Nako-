@@ -6,11 +6,15 @@ A very hard trap platformer for one laptop. Players pay, get 3 lives, and win a 
 
 ## Start the game
 
-1. Open Laragon and click **Start All**.
-2. Plug in the controller.
-3. Open `http://localhost/Game/` in Edge or Chrome and press any controller button once.
+1. Plug in the controller.
+2. Double-click **Late Na Ko.exe**. The game fills the screen.
+3. Press any controller button once.
 
-No internet is needed.
+To close the game, press **Alt+F4**. No internet and no Laragon is needed, only Microsoft Edge, which is part of Windows 11.
+
+**No Late Na Ko.exe yet, or you changed the game?** Close the game and double-click **Build app.cmd**. It packs the current files into a new `Late Na Ko.exe` and keeps your records. You can move the program anywhere, such as the desktop, or copy it to another Windows laptop. Records do not move with it.
+
+Windows or an antivirus may warn about the program on another laptop, because it is homemade and not signed. Build it on that laptop from the project folder if it is blocked.
 
 ## Operator keys
 
@@ -103,6 +107,7 @@ Birds attack at different moments on every life, so a route cannot simply be mem
 
 - **Controller unplugged:** the game pauses. Plug it back in, press a button, then press jump.
 - **Page refreshed or laptop restarted:** the run continues from the screen the player had reached, with the same lives and traps.
+- **"Another program is using the address this game needs":** restart the laptop, then open the game again.
 - **"Already open in another tab":** close the other copy. This one then starts by itself.
 - **No sound yet:** browsers stay silent until a key on the laptop is pressed. F8 or F9 is enough.
 - **The game looks slow or jerky:** close other games and browser windows. They share the laptop's graphics chip.
@@ -112,13 +117,17 @@ Birds attack at different moments on every life, so a route cannot simply be mem
   s = JSON.parse(localStorage['trap-platformer.v1']); s.settings.pin = null; localStorage['trap-platformer.v1'] = JSON.stringify(s)
   ```
 
-Records live in this browser only. Export them before clearing browsing data or changing browsers. The PIN keeps curious players out; it is not strong security.
+The app keeps its records on this laptop, in the folder `%LOCALAPPDATA%\Late Na Ko`. Deleting that folder deletes them. They are separate from your normal browser: clearing its browsing data does not touch them, and games recorded in a browser do not appear in the app. Export the records now and then as a backup. The PIN keeps curious players out; it is not strong security.
 
 ## Change the student's uniform
 
-Edit the colours under `UNIFORM` in `src/theme.js`, then refresh.
+Edit the colours under `UNIFORM` in `src/theme.js`, then double-click **Build app.cmd**.
 
 ## For developers
+
+While you change the code, it is quicker to play in a browser: start Laragon, open `http://localhost/Game/`, and refresh after each change. That copy has its own records.
+
+The app is `tools/LateNaKo.cs`: a small program that carries `index.html` and `src`, serves them to this laptop only, and opens them in an Edge window that never signs in to an account. Its port number must stay the same, because Edge files the records under it. `tools/build-app.ps1` builds it with the compiler that comes with Windows.
 
 Run `npm test` (needs Node 20 or newer, nothing to install). The tests prove every trap version can be beaten. After editing a level, `node tools/report.js 1` shows solver results for level 1. After editing an Extreme screen, run `node tools/prove.js`: it finds a new winning route for whatever changed, for a player who needs 3 pixels to spare, and the tests replay the saved routes.
 
