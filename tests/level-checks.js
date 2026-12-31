@@ -79,6 +79,16 @@ export async function checkLevel(n) {
         for (const row of grid) assert.doesNotMatch(row.join(''), /\^{3}/, `variant ${v + 1}`);
       }
     });
+    test(`${name} slot ${s + 1} fake floors and spikes sit where a player can stand`, () => {
+      for (const [v, { def }] of slot.variants.entries()) for (const t of def.traps) {
+        if (t.type !== 'fakeFloor' && t.type !== 'popSpike') continue;
+        const surface = t.type === 'fakeFloor' ? t.y : t.y + 1;
+        for (let x = t.x; x < t.x + t.w; x++) {
+          assert.equal(def.rows[surface][x], '#', `variant ${v + 1}: ${JSON.stringify(t)}`);
+          assert.notEqual(def.rows[surface - 1][x], '#', `variant ${v + 1}: ${JSON.stringify(t)}`);
+        }
+      }
+    });
     test(`${name} slot ${s + 1} fallen blocks leave an easy step where space is tight`, () => {
       for (const [v, { def }] of slot.variants.entries()) def.traps.forEach((t, i) => {
         if (t.type !== 'fallCeiling') return;

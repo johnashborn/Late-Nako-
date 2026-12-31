@@ -34,7 +34,7 @@ export function recentRows(ledger) {
   ]);
 }
 
-function download(name, text) {
+export function download(name, text) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
   link.download = name;
@@ -43,7 +43,8 @@ function download(name, text) {
 }
 
 // Shows the PIN form, then the report. The game behind it must already be paused.
-export function openOperator(root, getSession, dispatch, onClose) {
+// `rescue`, if given, is { needed(), run() } for damaged records that must be downloaded first.
+export function openOperator(root, getSession, dispatch, onClose, rescue) {
   const close = () => {
     root.hidden = true;
     root.innerHTML = '';
@@ -82,7 +83,9 @@ export function openOperator(root, getSession, dispatch, onClose) {
     const recent = recentRows(ledger).map(([time, ...cells]) => `<tr><th scope="row">${time}</th>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
     const refreshed = active?.resumes ? `<p class="refreshed">This run's page has been refreshed ${active.resumes}x. Refreshing restarts the level without costing a life.</p>` : '';
     const option = (value, text) => `<label><input type="radio" name="difficulty" value="${value}"${settings.difficulty === value ? ' checked' : ''}> ${text}</label>`;
-    root.innerHTML = `<div class="panel"><h2>Operator</h2>
+    const damaged = rescue?.needed() ? `<p class="refreshed">Your old records are damaged and only exist here. Download them before starting a new game.</p>
+      <div class="actions"><button id="rescue" class="danger">Download old records</button></div>` : '';
+    root.innerHTML = `<div class="panel"><h2>Operator</h2>${damaged}
       <table><thead><tr><th></th><th scope="col">Today</th><th scope="col">All time</th></tr></thead><tbody>${rows}</tbody></table>
       ${recent && `<table class="recent"><caption>Last runs</caption><thead><tr><th scope="col">Time</th><th scope="col">Paid</th><th scope="col">Lives left</th><th scope="col">Prize</th><th scope="col">Refreshes</th></tr></thead><tbody>${recent}</tbody></table>`}
       ${refreshed}
@@ -93,6 +96,7 @@ export function openOperator(root, getSession, dispatch, onClose) {
     find('csv').onclick = () => download('late-na-ko-records.csv', toCsv(getSession().ledger));
     find('close').onclick = close;
     find('close').focus();
+    if (damaged) find('rescue').onclick = () => { rescue.run(); report(); };
     const voidButton = find('void');
     if (voidButton) voidButton.onclick = () => {
       if (!voidButton.dataset.sure) {

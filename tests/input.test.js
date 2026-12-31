@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readPad, createInputGate, padStatus, merge } from '../src/input.js';
+import { readPad, createInputGate, padStatus, pickPad, merge } from '../src/input.js';
 
 const pad = (x = 0, pressed = []) =>
-  ({ connected: true, axes: [x, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i) })) });
+  ({ connected: true, index: 0, mapping: 'standard', axes: [x, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i) })) });
 
 test('stick inside deadzone is neutral', () => {
   assert.deepEqual(readPad(pad(0.34)), { left: false, right: false, jump: false });
@@ -31,11 +31,29 @@ test('held jump is ignored after reset until released', () => {
   gate.reset();
   assert.equal(gate.filter(held).jump, false);
 });
-test('lost only after a pad was used', () => {
-  assert.equal(padStatus(false, [null, null]), 'ok');
-  assert.equal(padStatus(true, [null, null]), 'lost');
-  assert.equal(padStatus(true, [null, pad()]), 'ok');
-  assert.equal(padStatus(true, [{ ...pad(), connected: false }]), 'lost');
+test('lost only when the pad in use disappears', () => {
+  const second = { ...pad(), index: 1 };
+  assert.equal(padStatus(null, [null, null]), 'ok');
+  assert.equal(padStatus(0, [null, null]), 'lost');
+  assert.equal(padStatus(0, [pad()]), 'ok');
+  assert.equal(padStatus(0, [{ ...pad(), connected: false }]), 'lost');
+  assert.equal(padStatus(0, [null, second]), 'lost');
+});
+test('the pad in use is the one giving input', () => {
+  const idle = pad(), busy = { ...pad(1), index: 1 };
+  assert.equal(pickPad(null, []), null);
+  assert.equal(pickPad(null, [idle]), 0);
+  assert.equal(pickPad(0, [idle, busy]), 1);
+  assert.equal(pickPad(1, [idle]), 1);
+  assert.equal(pickPad(1, [pad(0, [0])]), 0);
+});
+test('generic USB pads can use the hat d-pad and any face button', () => {
+  const usb = (hat, pressed) => ({ ...pad(0, pressed), mapping: '', axes: [0, 0, 0, 0, 0, 0, 0, 0, 0, hat] });
+  const dir = hat => { const { left, right } = readPad(usb(hat)); return [left, right]; };
+  assert.deepEqual([-0.714, -0.428, -0.143].map(dir), Array(3).fill([false, true]));
+  assert.deepEqual([0.428, 0.714, 1].map(dir), Array(3).fill([true, false]));
+  assert.deepEqual([-1, 0.143, 0, 1.286, 3.286].map(dir), Array(5).fill([false, false]));
+  assert.deepEqual([0, 1, 2, 3, 4].map(b => readPad(usb(0, [b])).jump), [true, true, true, true, false]);
 });
 test('merge combines sources', () => {
   assert.deepEqual(merge({ left: true, right: false, jump: false }, { left: false, right: false, jump: true }), { left: true, right: false, jump: true });

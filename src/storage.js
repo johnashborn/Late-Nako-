@@ -39,3 +39,17 @@ export function save(storage, session) {
     return false;
   }
 }
+
+// Opens the saved session. If old records are damaged and could not be backed up,
+// saving is refused until release(), because it would destroy the only copy.
+export function openStore(storage, now) {
+  const store = {
+    damage: null,
+    damagedText: null,
+    save: session => store.damage !== 'unsaved' && save(storage, session),
+    release() { store.damage = store.damagedText = null; },
+  };
+  store.session = load(storage, { now, onDamage: kept => { store.damage = kept ? 'kept' : 'unsaved'; } });
+  if (store.damage === 'unsaved') store.damagedText = storage.getItem(KEY);
+  return store;
+}
