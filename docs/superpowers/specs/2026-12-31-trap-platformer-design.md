@@ -1,0 +1,50 @@
+# Trap Platformer: Design
+
+Status: approved in conversation, 2026-12-31. Items marked (call) are the builder's choices, not the owner's.
+
+## Intent
+A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played on one laptop with a controller. Players pay PHP 5 or 10 for 3 lives and win a prize based on lives left. Assumed setting: a booth where the owner handles the cash.
+
+## Payouts
+| Lives left at finish | PHP 5 | PHP 10 |
+|---|---|---|
+| 3 | 20 | 40 |
+| 2 | 10 | 20 |
+| 1 | 5 | 10 |
+| 0 (game over) | 0 | 0 |
+
+## Goals
+- Full screen in the laptop's browser, no internet needed.
+- One player at a time; controller, with keyboard as backup.
+- Operator takes cash, then presses a hidden key for a PHP 5 or PHP 10 run. Players cannot start a run.
+- One paid run is one level, about 60-90 seconds for a clean clear. A death costs a life and restarts the level.
+- Traps: fake floors, pop-up spikes, falling ceilings, moving platforms, a finish door that runs away.
+- Several levels. Trap layout varies between runs but is identical across the 3 lives of one run.
+- Result screen shows lives left and prize, and stays until the operator clears it.
+- PIN-protected operator page: games played, money in, money paid out, win rate, difficulty adjustment.
+- Original retro pixel art and sounds.
+
+## Non-goals
+Online play, digital payments, simultaneous multiplayer, player accounts.
+
+## Anti-goals
+- Rigging. Every generated variant must be beatable. Difficulty changes apply only to future runs, never mid-run, and never react to the stake or to how the player is doing.
+- A layout that can be memorized for guaranteed wins.
+- Losing a paid run or the money records to a page refresh or controller disconnect.
+
+## Constraints
+- Windows laptop, Laragon available, project folder empty at start.
+- Paying to play for cash may count as gambling in the Philippines. The owner has been told to check with local authorities before operating. Prize amounts stay in one config so they can be changed to tokens or prizes.
+
+## Approaches
+1. **Browser game, plain JavaScript and canvas (picked, call).** Runs offline, nothing to install, built-in controller support. We write our own small physics, which also makes exact trap timing and testing easier.
+2. Browser game on a library such as Phaser. Faster start, but a large dependency for a small game and less exact control.
+3. Desktop engine such as Godot. Strong tools, but needs an install and export step and does not fit the existing web folder.
+
+## Builder's calls
+- Fixed-timestep simulation, so a run plays the same regardless of screen refresh rate.
+- Each run has a seed. The seed picks a level and one hand-authored variant per trap slot; an automated check proves each allowed combination can be cleared.
+- Controller disconnect pauses the run and shows a reconnect message.
+- Records are kept in the browser's local storage, with an export button. The active run is saved too, so a refresh resumes with the same seed and lives at the level start.
+- The PIN deters players; it is not strong security. The owner sets it on first launch.
+- Fullscreen is started by the operator's key press, since browsers require one.
