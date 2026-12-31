@@ -22,7 +22,8 @@ A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played
 - Several levels. Trap layout varies between runs but is identical across the 3 lives of one run.
 - Result screen shows lives left and prize, and stays until the operator clears it.
 - PIN-protected operator page: games played, money in, money paid out, win rate, difficulty adjustment.
-- Original retro pixel art and sounds.
+- Modern, smooth high-resolution graphics (owner, 2026-12-31; replaces retro pixel art) and original sounds.
+- The main character looks like a Bohol Island State University student (owner). Uniform colours live in one theme file. (call) No official seal or logo, so a cash game does not appear endorsed by the school.
 
 ## Non-goals
 Online play, digital payments, simultaneous multiplayer, player accounts.
