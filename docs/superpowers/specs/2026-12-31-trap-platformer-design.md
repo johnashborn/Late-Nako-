@@ -26,7 +26,9 @@ A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played
 - Every place has its own scenery, ground and movement, all drawn in code. Two rules keep the look fair: the ground is painted from the visible layout only, so it can never hint at a hidden trap, and no scenery is thin or pointed like a spike.
 - Extreme difficulty (owner, 2026-12-31): extremely hard but beatable and fair, with diving birds, boulders, gravity fields, swinging bells and vanishing rulers. (call) It is a third setting with the same prizes, its own 8 screens per place in two versions each, and the title screen names it before anyone pays.
 - Music (owner, 2026-12-31), written for this game and played by code, with an on/off switch: one song for the title and one per place, faster on Extreme.
-- An opening scene of 5 to 10 seconds in which the student is late for school (owner, 2026-12-31). (call) It is 8 seconds, plays after the place is chosen, is not counted in the time, and jump skips it.
+- An opening scene of 5 to 10 seconds in which the student is late for school (owner, 2026-12-31). (call) It is 9 seconds, plays after the place is chosen, is not counted in the time, and jump skips it.
+- The scene leads into the chosen place without a cut (owner, 2026-12-31). (call) It is one continuous shot from the bedroom down the street and through that place's own entrance; then the camera pulls back until the picture is the first screen.
+- The student speaks in the scene (owner, 2026-12-31). (call) Three short lines in Bisaya, spoken by a voice installed on the laptop so it works offline, with the words in speech bubbles and the music turned down meanwhile. A recorded voice could replace it later.
 - The main character looks like a Bohol Island State University student (owner). Uniform colours live in one theme file. (call) No official seal or logo, so a cash game does not appear endorsed by the school.
 
 ## Non-goals

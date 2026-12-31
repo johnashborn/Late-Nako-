@@ -5,7 +5,7 @@ import { payoutRows, resultText, deathText, escapeHtml, heartsHtml as hearts } f
 import { formatTime } from './leaderboard.js';
 import { KEYS, MAX_NAME, cleanName } from './name.js';
 import { PLACES } from './place.js';
-import { introCaption } from './intro.js';
+import { introCaption, ZOOM_FROM } from './intro.js';
 
 // Everything here is built from numbers and fixed text, except player names, which are escaped.
 function idleHtml({ session: { settings: { difficulty } } }) {
@@ -56,7 +56,7 @@ export function createUi(root) {
   let shown = '';
   return {
     update(view) {
-      let html = view.intro ? introHtml(view) : view.run ? hudHtml(view) : view.session.phase === 'result' ? resultHtml(view) : !view.naming ? idleHtml(view) : view.naming.place === null ? nameHtml(view) : placeHtml(view);
+      let html = view.intro?.t < ZOOM_FROM ? introHtml(view) : view.run ? hudHtml(view) : view.session.phase === 'result' ? resultHtml(view) : !view.naming ? idleHtml(view) : view.naming.place === null ? nameHtml(view) : placeHtml(view);
       if (view.message) html += `<div class="message" role="alert">${view.message}</div>`;
       if (view.warning) html += `<div class="warning" role="alert">${view.warning}</div>`;
       if (html !== shown) root.innerHTML = shown = html;

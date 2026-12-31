@@ -8,6 +8,7 @@ import { paintTerrain, topOpen, bottomOpen, FRINGE_UP, FRINGE_DOWN } from './ter
 import { drawSpikes, drawRuler, drawDoor, looseBlock } from './props.js';
 import { drawBird, drawBoulder, drawBell, drawField, drawBlink } from './hazards.js';
 import { drawIntro } from './intro-scene.js';
+import { ZOOM_FROM, zoomAt } from './intro.js';
 import { drawStudent } from './character.js';
 import { tileView, trapView } from './view.js';
 
@@ -76,6 +77,7 @@ export function createRenderer(canvas) {
     }
   }
 
+  const before = document.createElement('canvas'); // Used by the opening scene.
   // One soft dust puff, stretched and faded for every use.
   const puff = document.createElement('canvas');
   puff.width = puff.height = 48;
@@ -220,6 +222,39 @@ export function createRenderer(canvas) {
     layout.segments[run.segmentIndex].traps.forEach((d, i) => { if (d.type === 'bird') drawBird(ctx, run.seg.traps[i], time, layout.levelIndex === 2); });
   }
 
+  // The opening scene. At its end the camera pulls back from the student, and what appears is the first screen itself.
+  function opening(view, level, ground, time) {
+    const { t } = view.intro;
+    if (t < ZOOM_FROM) { drawIntro(ctx, t, { layer, ground, level, now: time, still: REDUCED }); return; }
+    const p = view.run.seg.player, x = p.x + PLAYER_W / 2, feet = p.y + PLAYER_H, zoom = zoomAt(REDUCED ? Infinity : t, x, feet);
+    // The picture the camera stopped on fades out over the first screen, so grass and traps do not pop in.
+    const old = REDUCED ? 0 : 1 - (t - ZOOM_FROM) / 0.4;
+    if (old > 0) {
+      const c = before.getContext('2d');
+      if (before.width !== canvas.width || before.height !== canvas.height) { before.width = canvas.width; before.height = canvas.height; }
+      c.drawImage(canvas, 0, 0);
+      c.drawImage(ground, ox, oy, W * scale, H * scale);
+    }
+    ctx.save();
+    ctx.translate(zoom.x, zoom.y);
+    ctx.scale(zoom.size, zoom.size);
+    ctx.translate(-zoom.x, -zoom.y);
+    world(view, time, 0);
+    drawBirds(view, time);
+    if (old > 0) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = old;
+      ctx.drawImage(before, 0, 0);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(8,10,28,.32)';
+      ctx.beginPath(); ctx.ellipse(x, feet, 6, 1.4, 0, 0, 7); ctx.fill();
+      ctx.translate(x, feet);
+      drawStudent(ctx, { stride: 0, speed: 0, air: 0, time });
+    }
+    ctx.restore();
+  }
+
   function drawParticles(dt) {
     particles = particles.filter(p => (p.life -= dt * p.fade) > 0);
     for (const p of particles) {
@@ -273,7 +308,7 @@ export function createRenderer(canvas) {
     ctx.drawImage(layer(`b${level}`, c => paintScenery(c, level)), 0, 0, W, H);
     drawAmbience(ctx, level, clock + 3);
     const ground = () => layer(`i${level}`, c => paintTerrain(c, IDLE_ROWS, level));
-    if (view.intro) drawIntro(ctx, view.intro.t, { layer, ground: ground(), still: REDUCED, shade: PALETTES[level].body[1] });
+    if (view.intro) opening(view, level, ground(), time);
     else if (view.run) world(view, time, view.message ? 0 : dt);
     else {
       ctx.fillStyle = 'rgba(8,10,28,.32)';

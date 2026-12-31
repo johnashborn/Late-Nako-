@@ -1,4 +1,4 @@
-import { WAKE_ENDS } from './intro.js';
+import { MUSIC_FROM } from './intro.js';
 
 // The songs, written for this game as plain data. A bar has 16 steps.
 // lead: one string per bar, "note:steps"; "-" is a rest. chords: one per bar.
@@ -72,5 +72,5 @@ const BY_LEVEL = ['campus', 'hills', 'cave'];
 /** The song for what is on screen, or null for none. */
 export function trackFor({ run, layout, intro, session }) {
   if (!run) return session.phase === 'result' ? null : 'title';
-  return intro && intro.t < WAKE_ENDS ? null : BY_LEVEL[layout.levelIndex];
+  return intro && intro.t < MUSIC_FROM ? null : BY_LEVEL[layout.levelIndex];
 }

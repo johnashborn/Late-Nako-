@@ -118,5 +118,5 @@ test('a vanishing ruler looks solid exactly while it holds, and flickers before 
 
 test('the opening scene can be drawn at every moment, also without motion', () => {
   const layer = (key, paint) => { record(paint); return {}; };
-  for (const still of [false, true]) for (let t = 0; t < 8.05; t += 0.05) record(c => drawIntro(c, t, { layer, ground: {}, still }));
+  for (const level of [0, 1, 2]) for (const still of [false, true]) for (let t = 0; t < 7.9; t += 0.04) record(c => drawIntro(c, t, { layer, ground: {}, level, now: t, still }));
 });

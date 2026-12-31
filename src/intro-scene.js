@@ -1,10 +1,11 @@
 import { WIDTH as W, HEIGHT as H } from './sim/physics.js';
-import { WAKE_ENDS, STREET_ENDS, INTRO_SECONDS, WAKES, LEAVES } from './intro.js';
+import { WAKES, LEAVES, CAMERA_UNTIL, DOOR_WAKES, DOOR_FLEES, STREET_AT, GATE_AT, CAMERA_END, STAND, cameraAt, cameraSpeed, bubbleAt } from './intro.js';
 import { fade, glow, paintSky, paintClouds, tree, palm } from './backdrop.js';
 import { drawStudent } from './character.js';
 import { drawDoor, poly, box, INK } from './props.js';
 import { createRng } from './rng.js';
-import { DANGER, GOLD, GAME_TITLE } from './theme.js';
+import { DANGER, GOLD, PALETTES } from './theme.js';
+import { PLACES } from './place.js';
 
 // The pictures of the opening scene, in world units. `layer` keeps what does not move, as in render.js.
 
@@ -29,17 +30,19 @@ function student(ctx, x, y, size, pose, turn = 0) {
   ctx.restore();
 }
 
-function bubble(ctx, x, y, size, text) {
+// What the student says, for players who cannot hear it.
+function bubble(ctx, headX, y, size, text) {
   ctx.save();
+  ctx.font = "700 21px Bahnschrift, 'Segoe UI', sans-serif";
+  const half = (ctx.measureText(text)?.width ?? text.length * 13) / 2 + 14, x = Math.min(W - 8 - half, headX + 40 + half);
   ctx.translate(x, y);
   ctx.scale(size, size);
-  ctx.rotate(-0.05);
+  const tail = Math.max(-half + 16, headX + 56 - x);
   for (const [grow, fill] of [[2.4, INK], [0, '#ffffff']]) {
-    poly(ctx, fill, [-52 - grow, 12], [-74 - grow * 1.4, 40 + grow], [-24 + grow, 18]);
-    box(ctx, -76 - grow, -23 - grow, 152 + grow * 2, 46 + grow * 2, fill, 14 + grow);
+    poly(ctx, fill, [tail - 4 - grow, 12], [tail - 20 - grow, 38 + grow * 1.4], [tail + 18 + grow, 14]);
+    box(ctx, -half - grow, -20 - grow, half * 2 + grow * 2, 40 + grow * 2, fill, 13 + grow);
   }
   ctx.fillStyle = DANGER;
-  ctx.font = "700 23px Bahnschrift, 'Segoe UI', sans-serif";
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 0, 1.5);
@@ -117,9 +120,10 @@ function drawClock(ctx, ringing, t) {
   ctx.restore();
 }
 
+// The room with its moving parts. Once awake, the student is drawn over the whole scene instead.
 function bedroom(ctx, t, layer, still) {
   ctx.drawImage(layer('intro-room', paintRoom), 0, 0, W, H);
-  const up = clamp((t - WAKES) / 0.28), gone = clamp((t - LEAVES) / 0.6), awake = t >= WAKES;
+  const awake = t >= WAKES;
   box(ctx, BED.x - 6, BED.y, BED.w, 26, INK, 5);
   box(ctx, BED.x - 4.6, BED.y + 1.4, BED.w - 2.8, 23, '#f5f0e2', 4);
   box(ctx, BED.x - 4.6, BED.y + 14, BED.w - 2.8, 3, '#8fb4d9');
@@ -127,13 +131,8 @@ function bedroom(ctx, t, layer, still) {
   box(ctx, BED.x - 1, BED.y - 11, 46, 14, INK, 7);
   box(ctx, BED.x + 0.4, BED.y - 9.6, 43.2, 11.2, '#ffffff', 6);
 
-  const run = (t - LEAVES) * 11;
-  const sleeper = () => student(ctx, 200, BED.y - 17 + Math.sin(t * 3) * 0.5, 6, { time: 0.05 }, -Math.PI / 2);
-  const riser = () => student(ctx, 200 - 14 * up, BED.y - 17 + 18 * up - Math.sin(up * Math.PI) * 34, 6, { air: 1 }, (-Math.PI / 2) * (1 - up));
-  const runner = () => student(ctx, 186 + ease(gone) * 60 + gone * gone * 320, BED.y + 1 + clamp(gone * 2.4) * 46 - Math.sin(clamp(gone * 1.8) * Math.PI) * 40, 6, gone > 0.45 ? { stride: run, speed: 1 } : { air: -1 });
-
   if (!awake) {
-    sleeper();
+    student(ctx, 200, BED.y - 17 + Math.sin(t * 3) * 0.5, 6, { time: 0.05 }, -Math.PI / 2);
     // The front of the mattress hides what sinks into it.
     box(ctx, BED.x + 10, BED.y + 1.4, BED.w - 18, 12.6, '#f5f0e2');
     box(ctx, BED.x + 10, BED.y, BED.w - 18, 1.6, INK);
@@ -153,7 +152,6 @@ function bedroom(ctx, t, layer, still) {
     ctx.fill();
   }
   for (const k of [0.25, 0.5, 0.75]) { const x = left + (BED.x + BED.w - left) * k; line(ctx, '#ffffff4d', 4, [x, BED.y - puffed * 0.8], [x - 4, BED.y + 13]); }
-  if (awake) (gone > 0 ? runner : riser)();
 
   drawClock(ctx, t > 0.2 && t < LEAVES && !still, t);
   if (!awake) {
@@ -167,8 +165,10 @@ function bedroom(ctx, t, layer, still) {
     }
     ctx.globalAlpha = 1;
   }
-  const shout = clamp((t - WAKES - 0.2) / 0.16);
-  if (shout > 0 && t < LEAVES + 0.35) bubble(ctx, 296, 82, (0.7 + shout * 0.36) * (shout < 1 ? 1.1 : 1) + (still ? 0 : Math.sin(t * 30) * 0.012), GAME_TITLE.toUpperCase());
+  // The end wall of the house, with the door already open.
+  box(ctx, W, 0, STREET_AT - W, H, INK);
+  box(ctx, W + 2, 0, STREET_AT - W - 4, H, '#c98f6b');
+  for (let y = 6; y < H; y += 12) box(ctx, W + 2, y, STREET_AT - W - 4, 1.2, '#8a5a3a80');
 }
 
 // ---- The street ----
@@ -238,78 +238,170 @@ function jeepney(ctx, x, y, t) {
   ctx.restore();
 }
 
-function street(ctx, t, layer, still) {
-  const u = t - WAKE_ENDS, moved = u * 250;
-  ctx.drawImage(layer('s0', c => paintSky(c, 0)), 0, 0, W, H);
-  ctx.drawImage(layer('c0', c => paintClouds(c, 0)), -((u * 12) % W), 0, W, H);
-  ctx.drawImage(layer('c0', c => paintClouds(c, 0)), W - ((u * 12) % W), 0, W, H);
-  const strip = layer('intro-street', paintStreet), at = moved % W;
-  ctx.drawImage(strip, -at, 0, W, H);
-  ctx.drawImage(strip, W - at, 0, W, H);
-  box(ctx, 0, 208, W, 9, '#d8cfbd');
-  box(ctx, 0, 216, W, 2, '#8f8778');
-  box(ctx, 0, 218, W, H - 218, fade(ctx, 0, 218, 0, H, '#5d6678', '#3f4759'));
-  for (let i = 0; i < 8; i++) box(ctx, ((i * 80 - moved) % 640 + 640) % 640 - 80, 233, 38, 3, '#f4e6b0', 1);
-  jeepney(ctx, 640 - u * 420, 240, t);
-  if (!still) for (let i = 0; i < 9; i++) { const x = ((i * 131 - moved * 2.6) % 700 + 700) % 700 - 110, y = 60 + (i * 47) % 150; line(ctx, '#ffffff8c', 1.4, [x, y], [x + 46 + (i % 3) * 18, y]); }
-  const x = 206 + Math.sin(u * 2.2) * 16, y = 258, stride = u * 15;
-  oval(ctx, x, y, 34, 4, '#0a0e2059');
-  for (let i = 0; i < 5; i++) { const k = (u * 2.4 + i / 5) % 1; ctx.globalAlpha = (1 - k) * 0.7; oval(ctx, x - 22 - k * 74, y - 4 - k * 13, 4 + k * 9, 3.4 + k * 7, '#f3ead6'); }
-  ctx.globalAlpha = 1;
-  student(ctx, x, y, 6.6, { stride, speed: 1, time: t });
-  // Breakfast: a pandesal held between the teeth.
+// A road sign that already names the chosen place.
+function roadSign(ctx, x, place) {
+  for (const dx of [-46, 46]) { box(ctx, x + dx - 2.4, 116, 4.8, 94, INK, 1); box(ctx, x + dx - 1.2, 116, 2.4, 93, '#b9c3d6'); }
+  box(ctx, x - 74, 96, 148, 44, INK, 7);
+  box(ctx, x - 72, 98, 144, 40, '#ffffff', 6);
+  box(ctx, x - 70, 100, 140, 36, '#1f7a4d', 4.5);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = "700 14px Bahnschrift, 'Segoe UI', sans-serif";
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(place, x - 9, 118.6);
+  poly(ctx, '#ffffff', [x + 45, 115.6], [x + 55, 115.6], [x + 55, 110], [x + 65, 118], [x + 55, 126], [x + 55, 120.4], [x + 45, 120.4]);
+}
+
+// ---- The entrance to the chosen place ----
+
+function nameBoard(ctx, x, y, w, place, board, ink) {
+  box(ctx, x - w / 2 - 2, y - 2, w + 4, 30, INK, 5);
+  box(ctx, x - w / 2, y, w, 26, board, 4);
+  ctx.fillStyle = ink;
+  ctx.font = "700 16px Bahnschrift, 'Segoe UI', sans-serif";
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(place, x, y + 14);
+}
+
+// Stands where the road meets the ground of the place, and hides the join.
+function gate(ctx, x, level) {
+  const p = PALETTES[level];
+  poly(ctx, p.body[1], [x - 92, H], [x - 70, 222], [x + 70, 222], [x + 92, H]);
+  poly(ctx, p.edge, [x - 88, H], [x - 68, 224], [x + 68, 224], [x + 88, H]);
+  for (const y of [232, 243, 257]) box(ctx, x - 84, y, 168, 1.4, `${p.body[1]}80`);
+  if (level === 2) {
+    // The mouth of the cave: one mass of rock with a dark way in.
+    for (const [grow, tone] of [[2, INK], [0, '#2b4a5c']]) {
+      ctx.fillStyle = tone;
+      ctx.beginPath();
+      [[-190, 226], [-178, 150], [-150, 92], [-104, 44], [-40, 14], [44, 10], [110, 36], [158, 84], [186, 150], [196, 226], [62, 226], [58, 168], [36, 122], [0, 108], [-36, 122], [-58, 168], [-62, 226]].forEach(([dx, y], i) => {
+        const inner = i > 9, px = x + dx + (inner ? -Math.sign(dx) : Math.sign(dx)) * grow, py = y - (inner ? -grow : grow);
+        if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      });
+      ctx.fill();
+    }
+    for (const points of [[[-178, 150], [-150, 92], [-120, 128], [-140, 180]], [[-104, 44], [-40, 14], [-30, 56], [-78, 78]], [[44, 10], [110, 36], [92, 72], [40, 54]], [[158, 84], [186, 150], [138, 166], [118, 110]]]) poly(ctx, '#3d667a', ...points.map(([dx, y]) => [x + dx, y]));
+    for (const points of [[[-150, 92], [-104, 44], [-78, 78], [-120, 128]], [[110, 36], [158, 84], [118, 110], [92, 72]], [[-140, 180], [-120, 128], [-70, 170], [-74, 224]], [[138, 166], [118, 110], [72, 170], [76, 224]]]) poly(ctx, '#213b4b', ...points.map(([dx, y]) => [x + dx, y]));
+    for (const dx of [-150, -96, 104, 160]) { ctx.fillStyle = '#4d9a6a'; ctx.beginPath(); ctx.ellipse(x + dx, 224, 22, 7, 0, 0, 7); ctx.fill(); }
+    nameBoard(ctx, x, 70, 138, PLACES[level], '#8a5a34', '#fff3d6');
+    return;
+  }
+  const wood = level === 1;
+  for (const dx of [-64, 64]) {
+    box(ctx, x + dx - 9, 96, 18, 130, INK, 2);
+    box(ctx, x + dx - 7.4, 97, 14.8, 128, wood ? fade(ctx, x + dx - 7, 0, x + dx + 7, 0, '#8a5a34', '#b97f4c', '#7a4c2a') : fade(ctx, x + dx - 7, 0, x + dx + 7, 0, '#e6d3ab', '#fff6df', '#d9c49c'), 1);
+    if (wood) for (const y of [120, 150, 184]) box(ctx, x + dx - 7.4, y, 14.8, 2, '#5d3a24');
+    else { box(ctx, x + dx - 11, 212, 22, 13, INK, 1); box(ctx, x + dx - 9.6, 213, 19.2, 11, '#d9c49c', 1); }
+  }
+  // Tiled roof for the campus, thatch for the hills.
+  for (const [grow, tone] of [[2, INK], [0, wood ? '#c99a4e' : '#c9553c']]) poly(ctx, tone, [x - 92 - grow * 1.6, 100 + grow], [x - 62, 66 - grow], [x + 62, 66 - grow], [x + 92 + grow * 1.6, 100 + grow]);
+  for (let i = -9; i <= 9; i++) line(ctx, wood ? '#8f682e99' : '#8c332866', 1.2, [x + i * 6.4, 68], [x + i * 9.4, 98]);
+  if (wood) for (let i = -10; i <= 10; i++) line(ctx, '#e3bd74', 2, [x + i * 8.8, 98], [x + i * 9, 104]);
+  nameBoard(ctx, x, 100, 134, PLACES[level], wood ? '#7a4c2a' : '#1f4fa3', '#ffffff');
+}
+
+// ---- The student, from the first jump out of bed to standing in front of the door ----
+
+const mix = (a, b, k) => a + (b - a) * clamp(k);
+
+function actor(t, now) {
+  if (t < LEAVES) {
+    const up = clamp((t - WAKES) / 0.28);
+    return { x: 200 - 14 * up, y: BED.y - 17 + 18 * up - Math.sin(up * Math.PI) * 34, size: 6, turn: (-Math.PI / 2) * (1 - up), pose: { air: 1 } };
+  }
+  const u = t - LEAVES, cam = cameraAt(t), leap = clamp(u / 0.42);
+  const x = mix(mix(186, 232, ease(u / 0.6)), STAND.x, 1 - (1 - clamp((t - CAMERA_UNTIL + 0.9) / 0.9)) ** 2), at = cam + x;
+  const floor = mix(mix(233, 244, (at - STREET_AT + 30) / 90), STAND.y, (at - GATE_AT + 60) / 110);
+  if (leap < 1) return { x, y: mix(BED.y + 1, floor, leap) - Math.sin(leap * Math.PI) * 34, size: mix(6, STAND.size, leap), pose: { air: leap < 0.5 ? -1 : 1 } };
+  const jolt = clamp((t - DOOR_FLEES) / 0.36);
+  if (t < CAMERA_UNTIL) return { x, y: floor, size: STAND.size, pose: { stride: u * 14.5, speed: Math.min(1, cameraSpeed(t) * 1.15), time: now } };
+  return { x, y: floor - Math.sin(jolt * Math.PI) * 18, size: STAND.size, pose: jolt > 0 && jolt < 1 ? { air: 1 } : { time: now } };
+}
+
+// Breakfast: a pandesal between the teeth, finished before it is time to speak again.
+function pandesal(ctx, { x, y, size, pose }, left) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(6.6, 6.6);
-  ctx.rotate(0.1);
-  ctx.translate(4, -11.7 - Math.abs(Math.cos(stride)) * 0.7);
+  ctx.scale(size, size);
+  ctx.rotate(pose.speed * 0.1);
+  ctx.translate(3.2 + 0.8 * left, -11.7 - Math.abs(Math.cos(pose.stride)) * 0.7);
+  ctx.scale(left, 0.4 + left * 0.6);
   oval(ctx, 0, 0, 1.95, 1.35, INK);
   oval(ctx, 0, 0, 1.55, 0.95, '#d99a4e');
   oval(ctx, 0.2, -0.3, 1, 0.42, '#f3c886');
   ctx.restore();
 }
 
-// ---- The chosen place ----
+// Draws the scene at `t` seconds, up to the pull-back. The far view of the place must already be on the canvas;
+// `ground` is its floor and `now` the running clock.
+export function drawIntro(ctx, t, { layer, ground, level, now, still }) {
+  const cam = still ? (t < 2.9 ? 0 : t < 5.3 ? STREET_AT + 300 : CAMERA_END) : cameraAt(t);
+  const seam = GATE_AT - cam, street = STREET_AT - cam, place = CAMERA_END - cam;
+  const join = seam - 64; // Behind the left post of the entrance.
 
-function chase(ctx, t, ground, still) {
-  const u = t - STREET_ENDS, floor = 225;
-  ctx.drawImage(ground, 0, 0, W, H);
-  const flees = u - 1.15, doorX = 338 + (flees > 0 ? 70 * flees + 260 * flees * flees : 0);
-  oval(ctx, doorX, floor, 34, 4, '#080a1e52');
-  ctx.save();
-  ctx.translate(doorX, floor - (flees > 0 && !still ? Math.abs(Math.sin(u * 16)) * 7 : 0));
-  ctx.scale(3.3, 3.3);
-  drawDoor(ctx, -8, -32, u > 0.9, u);
-  ctx.restore();
-
-  const again = u - 1.4, arrives = 0.8;
-  const x = again > 0 ? 186 + 90 * again + 190 * again * again : -50 + 236 * ease(u / arrives), running = u < arrives * 0.7 || again > 0;
-  oval(ctx, x, floor, 32, 4, '#080a1e52');
-  student(ctx, x, floor, 6.6, running ? { stride: u * 15, speed: 1, time: t } : { air: u > 0.9 ? 1 : 0, time: t });
-  if (u > 0.95 && again < 0.1) {
-    const pop = clamp((u - 0.95) / 0.12);
+  if (seam > -100) {
+    // The street's sky gives way to the view of the place behind the gate.
+    const near = clamp((seam - 40) / 420);
+    ctx.globalAlpha = near;
+    if (near > 0) {
+      ctx.drawImage(layer('s0', c => paintSky(c, 0)), 0, 0, W, H);
+      ctx.drawImage(layer('c0', c => paintClouds(c, 0)), 0, 0, W, H);
+    }
+    ctx.globalAlpha = 1;
+    if (street < W && join > 0) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, join, H); ctx.clip();
+      const strip = layer('intro-street', paintStreet);
+      for (const x of [street, street + W]) if (x < W && x > -W) ctx.drawImage(strip, x, 0, W, H);
+      const from = Math.max(0, street);
+      box(ctx, from, 208, W, 9, '#d8cfbd');
+      box(ctx, from, 216, W, 2, '#8f8778');
+      box(ctx, from, 218, W, H - 218, fade(ctx, 0, 218, 0, H, '#5d6678', '#3f4759'));
+      for (let x = street + 20; x < W; x += 80) if (x > -40) box(ctx, x, 248, 38, 3, '#f4e6b0', 1);
+      roadSign(ctx, street + 640, PLACES[level]);
+      jeepney(ctx, street + 1000 - (t - 3) * 190, 236, t);
+      ctx.restore();
+    }
+  }
+  if (join < W) {
     ctx.save();
-    ctx.translate(x + 6, 92);
-    ctx.scale(pop, pop);
-    for (const [grow, colour] of [[1.8, INK], [0, GOLD]]) { box(ctx, -3.4 - grow, -24 - grow, 6.8 + grow * 2, 17 + grow * 2, colour, 3); oval(ctx, 0, -1, 3.7 + grow, 3.7 + grow, colour); }
+    ctx.beginPath(); ctx.rect(Math.max(0, join), 0, W, H); ctx.clip();
+    for (const x of [place - W, place]) if (x < W && x > -W) ctx.drawImage(ground, x, 0, W, H);
+    ctx.restore();
+    // The classroom door is already waiting there. Then it sees the student.
+    const flees = Math.max(0, t - DOOR_FLEES), doorX = place + 338 + 60 * flees + 300 * flees * flees;
+    if (doorX < W + 50) {
+      oval(ctx, doorX, STAND.y, 34, 4, '#080a1e52');
+      ctx.save();
+      ctx.translate(doorX, STAND.y - (flees > 0 && !still ? Math.abs(Math.sin(flees * 16)) * 7 : 0));
+      ctx.scale(3.3, 3.3);
+      drawDoor(ctx, -8, -32, t > DOOR_WAKES, t);
+      ctx.restore();
+    }
+  }
+  if (seam > -200 && seam < W + 200) gate(ctx, seam, level);
+  if (street > 0) {
+    ctx.save();
+    ctx.translate(-cam, 0);
+    bedroom(ctx, t, layer, still);
     ctx.restore();
   }
-}
 
-// `ground` is the strip of floor drawn under the title screen of this place.
-export function drawIntro(ctx, t, { layer, ground, still, shade = INK }) {
-  if (t < WAKE_ENDS) bedroom(ctx, t, layer, still);
-  else if (t < STREET_ENDS) street(ctx, t, layer, still);
-  else chase(ctx, t, ground, still);
-  // A quick blink of light between places, and a closing circle at the end.
-  const cut = Math.min(...[0, WAKE_ENDS, STREET_ENDS].map(at => Math.abs(t - at)));
-  if (cut < 0.14) { ctx.globalAlpha = 1 - cut / 0.14; ctx.fillStyle = still ? INK : '#fffdf6'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-  const shut = clamp((t - INTRO_SECONDS + 0.45) / 0.4);
-  if (shut > 0) {
-    ctx.fillStyle = shade; // The colour around the picture.
-    ctx.beginPath();
-    ctx.rect(0, 0, W, H);
-    ctx.arc(330, 170, 330 * (1 - shut), 0, Math.PI * 2, true);
-    ctx.fill();
+  const fast = still ? 0 : cameraSpeed(t);
+  if (fast > 0.6) for (let i = 0; i < 9; i++) {
+    const x = ((i * 131 - cam * 1.5) % 700 + 700) % 700 - 110, y = 60 + (i * 47) % 140;
+    line(ctx, `rgba(255,255,255,${(0.5 * fast).toFixed(2)})`, 1.4, [x, y], [x + 46 + (i % 3) * 18, y]);
+  }
+  if (t >= WAKES) {
+    const who = actor(t, now), { x, y, size, turn, pose } = who, running = pose.speed > 0;
+    if (t > LEAVES + 0.42) oval(ctx, x, Math.max(y, t > CAMERA_UNTIL ? STAND.y : y), 33, 4, '#0a0e2059');
+    if (running && !still) for (let i = 0; i < 5; i++) { const k = (t * 2.4 + i / 5) % 1; ctx.globalAlpha = (1 - k) * 0.7 * pose.speed; oval(ctx, x - 22 - k * 74, y - 4 - k * 13, 4 + k * 9, 3.4 + k * 7, '#f3ead6'); }
+    ctx.globalAlpha = 1;
+    student(ctx, x, y, size, pose, turn);
+    const eaten = clamp((t - 3.7) / 0.55);
+    if (running && t > 2.95 && eaten < 1) pandesal(ctx, who, 1 - eaten);
+    const said = bubbleAt(t, level);
+    if (said) bubble(ctx, x, 74, still ? 1 : said.open + Math.sin(t * 30) * 0.01 * said.open, said.text.toUpperCase());
   }
 }

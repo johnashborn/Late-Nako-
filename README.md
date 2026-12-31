@@ -23,7 +23,9 @@ No internet is needed.
 
 After F8 or F9, the player enters a name of up to 12 letters, then picks a place or **Surprise me**, with the controller or the keyboard. The game starts, and is recorded, only when the place is confirmed. The traps change from game to game in every place.
 
-Every game opens with an 8-second scene of the student waking up late. Jump skips it, and the clock starts after it.
+Every game opens with a 9-second scene: the student wakes up late, runs down the street and arrives at the chosen place, where the game begins. Jump skips it, and the clock starts after it.
+
+The student talks in this scene, with a voice that is already installed in Windows, so it works without internet. A laptop without any English or Filipino voice shows only the speech bubbles.
 
 - **Wrong key?** Press the other one while the name or place screen is open. The name stays.
 - **Player changed their mind?** Press F7 or Esc on the name or place screen. Nothing is recorded.
@@ -105,6 +107,7 @@ Birds attack at different moments on every life, so a route cannot simply be mem
 - **Page refreshed or laptop restarted:** the run continues from the screen the player had reached, with the same lives and traps.
 - **"Already open in another tab":** close the other copy. This one then starts by itself.
 - **No sound yet:** browsers stay silent until a key on the laptop is pressed. F8 or F9 is enough.
+- **The game looks slow or jerky:** close other games and browser windows. They share the laptop's graphics chip.
 - **Forgot the PIN:** press F12, open **Console**, paste this and press Enter, then refresh. It keeps your records.
 
   ```js
@@ -121,4 +124,4 @@ Edit the colours under `UNIFORM` in `src/theme.js`, then refresh.
 
 Run `npm test` (needs Node 20 or newer, nothing to install). The tests prove every trap version can be beaten. After editing a level, `node tools/report.js 1` shows solver results for level 1. After editing an Extreme screen, run `node tools/prove.js`: it finds a new winning route for whatever changed, for a player who needs 3 pixels to spare, and the tests replay the saved routes.
 
-The songs are plain data in `src/music.js`, and the opening scene is in `src/intro.js` (timing) and `src/intro-scene.js` (pictures).
+The songs are plain data in `src/music.js`, and the opening scene is in `src/intro.js` (timing and what the student says) and `src/intro-scene.js` (pictures). `src/voice.js` picks the voice. Each line has the words to show (`text`) and a spelling that makes an English voice pronounce them properly (`say`).

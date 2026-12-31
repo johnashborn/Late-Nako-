@@ -8,7 +8,8 @@ import { createRenderer } from './render.js';
 import { createUi } from './ui.js';
 import { createAudio } from './audio.js';
 import { trackFor } from './music.js';
-import { startIntro, stepIntro } from './intro.js';
+import { startIntro, stepIntro, introLines } from './intro.js';
+import { createVoice } from './voice.js';
 import { openOperator } from './operator.js';
 import { download } from './dashboard.js';
 
@@ -16,6 +17,7 @@ function boot() {
   const renderer = createRenderer(document.getElementById('game'));
   const ui = createUi(document.getElementById('ui'));
   const audio = createAudio();
+  const voice = createVoice();
   const keyboard = createKeyboard(window);
   const menu = createMenuRepeat();
 
@@ -149,19 +151,23 @@ function boot() {
     if (!game.run) message = intro = null;
     if (intro && !message) {
       intro = stepIntro(intro, Math.max(0, time - last) / 1000, input.jump);
-      if (intro.done) { intro = null; game.resume(); } else intro.sounds.forEach(name => audio.play(name));
+      if (intro.done) { intro = null; game.resume(); } else {
+        intro.sounds.forEach(name => audio.play(name));
+        intro.lines.forEach(i => voice.say(introLines(game.layout.levelIndex)[i]));
+      }
     }
 
     const step = advance(accumulatorMs, Math.max(0, time - last));
     last = time;
     accumulatorMs = step.accumulatorMs;
+    if (!intro || message) voice.stop();
     if (!message && !intro) for (let i = 0; i < step.ticks; i++) game.tick(input);
 
     const view = { intro, session: game.session, layout: game.layout, run: game.run, hud: game.hud, ticks: game.ticks, naming, place: naming && naming.place !== null ? levelOf(naming.place) : null, message, warning: warning ?? notice };
     renderer.draw(view);
     ui.update(view);
     const { music, difficulty } = game.session.settings;
-    audio.music(music ? trackFor(view) : null, { extreme: (game.hud?.difficulty ?? difficulty) === 'extreme', quiet: message !== null });
+    audio.music(music ? trackFor(view) : null, { extreme: (game.hud?.difficulty ?? difficulty) === 'extreme', quiet: message !== null, soft: voice.speaking });
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
