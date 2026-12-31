@@ -72,10 +72,10 @@ export async function checkLevel(n) {
       }
     });
     for (const [difficulty, tiers] of Object.entries(SERVED))
-      test(`${name} slot ${s + 1} has no universal solution on ${difficulty}`, () => {
+      test(`${name} slot ${s + 1} solver routes each fail another variant on ${difficulty}`, () => {
         const served = slot.variants.map((v, i) => ({ ...v, i })).filter(v => tiers.includes(v.tier));
         for (const a of served)
-          assert.ok(served.some(b => replay(b.def, solutions[s][a.i]) !== 'cleared'), `variant ${a.i + 1} solves all`);
+          assert.ok(served.some(b => replay(b.def, solutions[s][a.i]) !== 'cleared'), `route for variant ${a.i + 1} clears all`);
       });
   });
   test(`${name} takes the solver 35 to 75 seconds`, () => {

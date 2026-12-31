@@ -27,14 +27,16 @@ export function createGame({ session, onSave, now, newSeed, onEvents = () => {} 
     return true;
   }
 
-  if (session.phase === 'playing') begin();
+  if (apply({ type: 'resume' })) begin();
 
   return {
     get session() { return session; },
     get layout() { return layout; },
     get run() { return run; },
     get hud() { return hud; },
-    resetInput: () => gate.reset(),
+    // Call when a pause ends. Mid-jump, a held button carries on the same jump;
+    // otherwise the press that ended the pause must not start one.
+    resume() { if (run && !run.seg.jumpHeld) gate.reset(); },
 
     dispatch(action) {
       const full = { now: now(), ...(action.type === 'start' && { seed: newSeed() }), ...action };
@@ -52,7 +54,9 @@ export function createGame({ session, onSave, now, newSeed, onEvents = () => {} 
         else { end(); onEvents(['gameover'], null, null); }
         return;
       }
+      const screen = run.segmentIndex;
       run = stepRun(layout, run, input);
+      if (run.segmentIndex !== screen) gate.reset();
       if (run.events.length) onEvents(run.events, run, layout);
       if (run.status === 'dead') {
         apply({ type: 'die', now: now() });

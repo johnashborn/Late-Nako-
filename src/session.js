@@ -7,14 +7,14 @@ export const newSession = () =>
 
 // Ends the active run and records it once.
 function settle(s, now, livesLeft, voided) {
-  const { id, stake, difficulty } = s.active;
+  const { id, stake, difficulty, resumes = 0 } = s.active;
   const prize = voided ? 0 : prizeFor(stake, livesLeft);
   return {
     ...s,
     phase: voided ? 'idle' : 'result',
     active: null,
     result: voided ? null : { livesLeft, prize, stake },
-    ledger: [...s.ledger, { id, at: now, stake, livesLeft, prize, difficulty, voided }],
+    ledger: [...s.ledger, { id, at: now, stake, livesLeft, prize, difficulty, voided, resumes }],
   };
 }
 
@@ -29,9 +29,12 @@ export function reduce(s, action) {
         phase: 'playing',
         active: {
           id: (s.ledger.at(-1)?.id ?? 0) + 1, seed: action.seed, stake: action.stake,
-          difficulty: s.settings.difficulty, lives: START_LIVES, startedAt: action.now,
+          difficulty: s.settings.difficulty, lives: START_LIVES, startedAt: action.now, resumes: 0,
         },
       };
+    // The page was reloaded mid-run. Counted so the operator can spot someone dodging deaths.
+    case 'resume':
+      return playing ? { ...s, active: { ...s.active, resumes: (s.active.resumes ?? 0) + 1 } } : s;
     case 'die': {
       if (!playing) return s;
       const lives = s.active.lives - 1;
@@ -57,6 +60,6 @@ export function summary(ledger, sinceMs = 0) {
 
 export function toCsv(ledger) {
   const lines = ledger.map(e =>
-    [e.id, new Date(e.at).toISOString(), e.stake, e.livesLeft, e.prize, e.difficulty, e.voided ? 'yes' : 'no'].join(','));
-  return ['id,date,stake,lives_left,prize,difficulty,voided', ...lines].join('\r\n') + '\r\n';
+    [e.id, new Date(e.at).toISOString(), e.stake, e.livesLeft, e.prize, e.difficulty, e.voided ? 'yes' : 'no', e.resumes ?? 0].join(','));
+  return ['id,date,stake,lives_left,prize,difficulty,voided,refreshes', ...lines].join('\r\n') + '\r\n';
 }

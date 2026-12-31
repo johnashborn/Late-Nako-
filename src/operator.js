@@ -26,6 +26,14 @@ export function reportRows(ledger, nowMs) {
   ];
 }
 
+// The last five runs, newest first: time, paid, lives left, prize, page refreshes.
+export function recentRows(ledger) {
+  return ledger.slice(-5).reverse().map(e => [
+    new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    pesos(e.stake), e.voided ? 'Voided' : `${e.livesLeft}`, pesos(e.prize), `${e.resumes ?? 0}`,
+  ]);
+}
+
 function download(name, text) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
@@ -71,9 +79,13 @@ export function openOperator(root, getSession, dispatch, onClose) {
   function report() {
     const { ledger, settings, phase, active } = getSession();
     const rows = reportRows(ledger, Date.now()).map(([label, today, all]) => `<tr><th scope="row">${label}</th><td>${today}</td><td>${all}</td></tr>`).join('');
+    const recent = recentRows(ledger).map(([time, ...cells]) => `<tr><th scope="row">${time}</th>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+    const refreshed = active?.resumes ? `<p class="refreshed">This run's page has been refreshed ${active.resumes}x. Refreshing restarts the level without costing a life.</p>` : '';
     const option = (value, text) => `<label><input type="radio" name="difficulty" value="${value}"${settings.difficulty === value ? ' checked' : ''}> ${text}</label>`;
     root.innerHTML = `<div class="panel"><h2>Operator</h2>
       <table><thead><tr><th></th><th scope="col">Today</th><th scope="col">All time</th></tr></thead><tbody>${rows}</tbody></table>
+      ${recent && `<table class="recent"><caption>Last runs</caption><thead><tr><th scope="col">Time</th><th scope="col">Paid</th><th scope="col">Lives left</th><th scope="col">Prize</th><th scope="col">Refreshes</th></tr></thead><tbody>${recent}</tbody></table>`}
+      ${refreshed}
       <fieldset><legend>Difficulty (applies to the next run)</legend>${option('normal', 'Normal')}${option('hard', 'Hard')}</fieldset>
       <div class="actions">${phase === 'playing' ? `<button id="void" class="danger">Void current run</button>` : ''}
         <button id="csv">Export CSV</button><button id="close">Back to game</button></div></div>`;

@@ -26,13 +26,29 @@ test('save then load on result keeps result and one entry', () => {
 test('load of missing data gives an idle session', () => assert.deepEqual(load(memory()), newSession()));
 for (const bad of ['{nope', 'null', '[]', '{"phase":"playing","active":null,"result":null,"ledger":[],"settings":{"difficulty":"normal","pin":null}}'])
   test(`load of corrupt text ${bad.slice(0, 20)} gives an idle session and a backup`, () => {
-    const m = memory({ [KEY]: bad });
-    assert.deepEqual(load(m), newSession());
-    assert.equal(m.getItem(`${KEY}.corrupt`), bad);
+    const m = memory({ [KEY]: bad }), reports = [];
+    assert.deepEqual(load(m, { now: 50, onDamage: kept => reports.push(kept) }), newSession());
+    assert.equal(m.getItem(`${KEY}.corrupt.50`), bad);
+    assert.deepEqual(reports, [true]);
   });
 test('save returns false when storage throws', () => {
   assert.equal(save({ setItem() { throw new Error('full'); } }, newSession()), false);
 });
 test('load survives storage that throws', () => {
   assert.deepEqual(load({ getItem() { throw new Error('blocked'); } }), newSession());
+});
+test('a second corruption keeps the first backup', () => {
+  const m = memory({ [KEY]: 'one' });
+  load(m, { now: 1 });
+  m.setItem(KEY, 'two');
+  load(m, { now: 2 });
+  assert.deepEqual([m.getItem(`${KEY}.corrupt.1`), m.getItem(`${KEY}.corrupt.2`)], ['one', 'two']);
+});
+test('a backup that cannot be written is reported', () => {
+  const reports = [];
+  load({ getItem: () => 'bad', setItem() { throw new Error('full'); } }, { now: 1, onDamage: kept => reports.push(kept) });
+  assert.deepEqual(reports, [false]);
+});
+test('healthy or missing data reports no damage', () => {
+  load(memory(), { onDamage: () => assert.fail() });
 });

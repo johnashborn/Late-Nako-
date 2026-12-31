@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../src/game.js';
 import { newSession } from '../src/session.js';
+import { solve } from '../tools/solve.js';
 import { NONE, RIGHT, JUMP } from './helpers.js';
 
 const make = (session = newSession()) => {
@@ -72,4 +73,46 @@ test('void drops the run', () => {
   game.dispatch({ type: 'void' });
   assert.equal(game.run, null);
   assert.equal(game.session.phase, 'idle');
+});
+test('loading a run in progress counts a refresh and saves it', () => {
+  const { game } = make();
+  game.dispatch({ type: 'start', stake: 5 });
+  const again = make(structuredClone(game.session));
+  assert.equal(again.game.session.active.resumes, 1);
+  assert.equal(again.saved.length, 1);
+});
+test('pausing mid-rise with jump held does not cut the jump short', () => {
+  const peak = pauseAt => {
+    const { game } = make();
+    game.dispatch({ type: 'start', stake: 5 });
+    game.tick(NONE);
+    let top = Infinity;
+    for (let i = 0; i < 40; i++) {
+      if (i === pauseAt) game.resume();
+      game.tick(JUMP);
+      top = Math.min(top, game.run.seg.player.y);
+    }
+    return top;
+  };
+  assert.equal(peak(5), peak(-1));
+});
+test('the press that resumes a grounded player does not jump', () => {
+  const { game } = make();
+  game.dispatch({ type: 'start', stake: 5 });
+  for (let i = 0; i < 5; i++) game.tick(NONE);
+  game.resume();
+  for (let i = 0; i < 5; i++) game.tick(JUMP);
+  assert.equal(game.run.seg.player.grounded, true);
+});
+test('jump held across a screen change does not jump on the next screen', () => {
+  const { game } = make();
+  game.dispatch({ type: 'start', stake: 5 });
+  const inputs = solve(game.layout.segments[0]);
+  game.tick(NONE);
+  for (const i of [...inputs, ...Array(60).fill(JUMP)]) {
+    game.tick(game.run.segmentIndex === 0 ? i : JUMP);
+    if (game.run.segmentIndex === 1) assert.equal(game.run.seg.player.vy >= 0, true);
+  }
+  assert.equal(game.run.segmentIndex, 1);
+  assert.equal(game.run.seg.player.grounded, true);
 });

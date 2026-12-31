@@ -13,7 +13,8 @@ function isValid(s) {
     && Number.isInteger(a.seed) && Number.isInteger(a.lives) && a.lives >= 1 && a.lives <= START_LIVES;
 }
 
-export function load(storage) {
+// Calls onDamage(kept) when saved records are unreadable; `kept` says whether a backup was made.
+export function load(storage, { now = 0, onDamage = () => {} } = {}) {
   let text = null;
   try {
     text = storage.getItem(KEY);
@@ -22,7 +23,11 @@ export function load(storage) {
     if (isValid(session)) return session;
   } catch { /* unreadable: handled below */ }
   // Keep the damaged records so the operator can still recover them.
-  try { if (text !== null) storage.setItem(`${KEY}.corrupt`, text); } catch { /* nowhere to keep it */ }
+  if (text !== null) {
+    let kept = true;
+    try { storage.setItem(`${KEY}.corrupt.${now}`, text); } catch { kept = false; }
+    onDamage(kept);
+  }
   return newSession();
 }
 

@@ -43,10 +43,12 @@ To change them, edit `PRIZES` in `src/config.js`.
 
 ## Operator page
 
-The first time you press F2, you choose a PIN. The page shows games, money in, money paid out and win rate.
+The first time you press F2, F8 or F9, you choose a PIN. Do this before players arrive. The page shows games, money in, money paid out and win rate.
 
 - **Difficulty** applies to the next run, never the current one.
 - **Void current run** ends the run and leaves it out of the totals. Use it when you refund a player.
+- **Last runs** shows the latest five results, so you can check a prize if you cleared the screen too early.
+- **Refreshes** counts how often the page was reloaded during a run. Reloading restarts the level without costing a life, so a high number may mean someone was dodging deaths.
 - **Export CSV** saves every run to a spreadsheet file.
 
 You lose money if the average prize is more than the average payment. Play-test for free first and watch the win rate.
@@ -55,6 +57,7 @@ You lose money if the average prize is more than the average payment. Play-test 
 
 - **Controller unplugged:** the game pauses. Plug it back in, press a button, then press jump.
 - **Page refreshed or laptop restarted:** the run continues from the start of the level with the same lives and traps.
+- **"Already open in another tab":** close the other copy. This one then starts by itself.
 - **Forgot the PIN:** press F12, open **Console**, paste this and press Enter, then refresh. It keeps your records.
 
   ```js

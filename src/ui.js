@@ -9,7 +9,7 @@ const hearts = n => Array.from({ length: START_LIVES }, (_, i) => `<i class="hea
 // Everything here is built from numbers and fixed text, never from player input.
 function idleHtml() {
   const rows = payoutRows().map(r =>
-    `<tr><th scope="row">${hearts(r.lives)}<span class="sr">${r.lives} lives left</span></th>${r.prizes.map(p => `<td>₱${p}</td>`).join('')}</tr>`).join('');
+    `<tr><th scope="row">${hearts(r.lives)}<span class="sr">${r.lives} ${r.lives === 1 ? 'life' : 'lives'} left</span></th>${r.prizes.map(p => `<td>₱${p}</td>`).join('')}</tr>`).join('');
   return `<div class="idle"><h1>${GAME_TITLE}</h1>
     <p class="tag">Get to class. Everything is trying to stop you.</p>
     <table><thead><tr><th scope="col">Lives left at the door</th>${STAKES.map(s => `<th scope="col">Pay ₱${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>

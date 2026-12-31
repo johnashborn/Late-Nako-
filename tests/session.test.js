@@ -16,7 +16,7 @@ test('finishing with 3, 2 and 1 lives records the right prize for each stake', (
       assert.deepEqual(s.result, { livesLeft: 3 - deaths, prize, stake });
       assert.equal(s.ledger.length, 1);
       const { id, ...entry } = s.ledger[0];
-      assert.deepEqual(entry, { at: 2000, stake, livesLeft: 3 - deaths, prize, difficulty: 'normal', voided: false });
+      assert.deepEqual(entry, { at: 2000, stake, livesLeft: 3 - deaths, prize, difficulty: 'normal', voided: false, resumes: 0 });
     });
 });
 test('third death ends the run with prize 0', () => {
@@ -60,6 +60,14 @@ test('void refunds, so the run counts in no totals', () => {
   assert.equal(s.ledger[0].voided, true);
   assert.deepEqual(summary(s.ledger), { games: 0, moneyIn: 0, moneyOut: 0, net: 0, wins: 0, winRate: 0 });
 });
+test('refreshes are counted on the run and in its record', () => {
+  let s = reduce(reduce(run(5, 0), { type: 'resume' }), { type: 'resume' });
+  assert.equal(s.active.resumes, 2);
+  assert.equal(s.active.lives, 3);
+  s = reduce(s, { type: 'finish', now: 1 });
+  assert.equal(s.ledger[0].resumes, 2);
+  assert.equal(reduce(s, { type: 'resume' }), s);
+});
 test('ledger ids are unique', () => {
   let s = newSession();
   for (let i = 0; i < 5; i++) s = reduce(run(5, 3, s), { type: 'clear' });
@@ -74,7 +82,7 @@ test('summary totals a fixed ledger', () => {
 });
 test('csv has a header and a line per entry', () => {
   const lines = toCsv(LEDGER).trim().split(/\r?\n/);
-  assert.equal(lines[0], 'id,date,stake,lives_left,prize,difficulty,voided');
+  assert.equal(lines[0], 'id,date,stake,lives_left,prize,difficulty,voided,refreshes');
   assert.equal(lines.length, 6);
-  assert.equal(lines[2], '2,1970-01-01T00:00:00.002Z,10,3,40,normal,no');
+  assert.equal(lines[2], '2,1970-01-01T00:00:00.002Z,10,3,40,normal,no,0');
 });
