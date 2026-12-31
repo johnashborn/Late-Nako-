@@ -1,4 +1,5 @@
 import { PLACES } from './place.js';
+import { startScene, stepScene, openAt } from './scene.js';
 
 // Timing of the opening scene, without any drawing. It is one unbroken shot: the camera follows the student
 // from the bedroom down the street into the chosen place, then pulls back until it shows the first screen.
@@ -22,25 +23,15 @@ export const introLines = level => [
   { at: 6.6, text: 'Hoy! Hulat!' },
 ];
 
-const SHOWN = 1.45, POP = 0.12;
+const SHOWN = 1.45;
 /** The speech bubble at `t`: its words, and how far open it is, from 0 to 1. */
 export function bubbleAt(t, level) {
-  const line = introLines(level).find(({ at }) => t >= at && t < Math.min(at + SHOWN, ZOOM_FROM));
-  return line ? { text: line.text, open: Math.min(1, (t - line.at) / POP, (Math.min(line.at + SHOWN, ZOOM_FROM) - t) / POP) } : null;
+  const until = at => Math.min(at + SHOWN, ZOOM_FROM), line = introLines(level).find(({ at }) => t >= at && t < until(at));
+  return line ? { text: line.text, open: openAt(t, line.at, until(line.at)) } : null;
 }
 
-export const startIntro = () => ({ t: 0, released: false, done: false, sounds: [] });
-
-// `jump` skips the scene, but only after it was let go once: the same button chose the place.
-export function stepIntro(intro, seconds, jump) {
-  const t = intro.t + Math.min(seconds, 0.1), now = at => at >= intro.t && at < t;
-  return {
-    t,
-    released: intro.released || !jump,
-    done: t >= INTRO_SECONDS || (jump && intro.released),
-    sounds: INTRO_SOUNDS.filter(([at]) => now(at)).map(([, name]) => name),
-  };
-}
+export const startIntro = startScene;
+export const stepIntro = (intro, seconds, jump) => stepScene(intro, seconds, jump, { length: INTRO_SECONDS, sounds: INTRO_SOUNDS });
 
 export function introCaption(t, level) {
   if (t < WAKES) return '7:55 in the morning. Class starts at 8:00.';

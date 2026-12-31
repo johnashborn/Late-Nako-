@@ -1,53 +1,13 @@
 import { WIDTH as W, HEIGHT as H } from './sim/physics.js';
 import { WAKES, LEAVES, CAMERA_UNTIL, DOOR_WAKES, DOOR_FLEES, STREET_AT, GATE_AT, CAMERA_END, STAND, cameraAt, cameraSpeed, bubbleAt } from './intro.js';
 import { fade, glow, paintSky, paintClouds, tree, palm } from './backdrop.js';
-import { drawStudent } from './character.js';
+import { clamp, ease, mix, oval, line, student, bubble } from './scene-kit.js';
 import { drawDoor, poly, box, INK } from './props.js';
 import { createRng } from './rng.js';
 import { DANGER, GOLD, PALETTES } from './theme.js';
 import { PLACES } from './place.js';
 
 // The pictures of the opening scene, in world units. `layer` keeps what does not move, as in render.js.
-
-const clamp = v => Math.max(0, Math.min(1, v));
-const ease = v => 1 - (1 - clamp(v)) ** 3;
-const oval = (c, x, y, rx, ry, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
-const line = (c, colour, width, ...points) => {
-  c.strokeStyle = colour;
-  c.lineWidth = width;
-  c.lineCap = c.lineJoin = 'round';
-  c.beginPath();
-  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-  c.stroke();
-};
-
-function student(ctx, x, y, size, pose, turn = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(turn);
-  ctx.scale(size, size);
-  drawStudent(ctx, { stride: 0, speed: 0, air: 0, time: 1, ...pose });
-  ctx.restore();
-}
-
-// A speech bubble next to the student's head.
-function bubble(ctx, headX, y, size, text) {
-  ctx.save();
-  ctx.font = "700 21px Bahnschrift, 'Segoe UI', sans-serif";
-  const half = (ctx.measureText(text)?.width ?? text.length * 13) / 2 + 14, x = Math.min(W - 8 - half, headX + 40 + half);
-  ctx.translate(x, y);
-  ctx.scale(size, size);
-  const tail = Math.max(-half + 16, headX + 56 - x);
-  for (const [grow, fill] of [[2.4, INK], [0, '#ffffff']]) {
-    poly(ctx, fill, [tail - 4 - grow, 12], [tail - 20 - grow, 38 + grow * 1.4], [tail + 18 + grow, 14]);
-    box(ctx, -half - grow, -20 - grow, half * 2 + grow * 2, 40 + grow * 2, fill, 13 + grow);
-  }
-  ctx.fillStyle = DANGER;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 0, 1.5);
-  ctx.restore();
-}
 
 // ---- The bedroom ----
 
@@ -303,8 +263,6 @@ function gate(ctx, x, level) {
 
 // ---- The student, from the first jump out of bed to standing in front of the door ----
 
-const mix = (a, b, k) => a + (b - a) * clamp(k);
-
 function actor(t, now) {
   if (t < LEAVES) {
     const up = clamp((t - WAKES) / 0.28);
@@ -402,6 +360,6 @@ export function drawIntro(ctx, t, { layer, ground, level, now, still }) {
     const eaten = clamp((t - 3.7) / 0.55);
     if (running && t > 2.95 && eaten < 1) pandesal(ctx, who, 1 - eaten);
     const said = bubbleAt(t, level);
-    if (said) bubble(ctx, x, 74, still ? 1 : said.open + Math.sin(t * 30) * 0.01 * said.open, said.text.toUpperCase());
+    if (said) bubble(ctx, { x: half => Math.min(W - 8 - half, x + 40 + half), y: 74, tip: [x + 36, 112], lean: 27, size: still ? 1 : said.open + Math.sin(t * 30) * 0.01 * said.open, text: said.text.toUpperCase() });
   }
 }

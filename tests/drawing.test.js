@@ -25,6 +25,8 @@ const { paintTerrain, FRINGE_UP, FRINGE_DOWN } = await import('../src/terrain.js
 const { drawSpikes, drawRuler, drawDoor, looseBlock } = await import('../src/props.js');
 const { drawBird, drawBoulder, drawBell, drawField, drawBlink } = await import('../src/hazards.js');
 const { drawIntro } = await import('../src/intro-scene.js');
+const { drawOutro } = await import('../src/outro-scene.js');
+const { OUTRO_SECONDS } = await import('../src/outro.js');
 const { createSegment, stepSegment } = await import('../src/sim/segment.js');
 const { drawStudent } = await import('../src/character.js');
 const { paintSky, paintClouds, paintScenery, paintBackdrop } = await import('../src/backdrop.js');
@@ -114,6 +116,12 @@ test('a vanishing ruler looks solid exactly while it holds, and flickers before 
   const def = { type: 'blink', x: 5, y: 12, w: 3, on: 100, off: 60, start: 0 };
   const look = tick => { const log = record(c => drawBlink(c, def, tick)); return [log.some(([n, a]) => n === 'globalAlpha' && a < 1), log.some(([n]) => n === 'strokeRect')]; };
   assert.deepEqual([10, 82, 110].map(look), [[false, false], [true, false], [false, true]]);
+});
+
+test('the classroom scene can be drawn at every moment, also without motion and behind the prize', () => {
+  const layer = (key, paint) => { record(paint); return {}; };
+  for (const still of [false, true]) for (let t = 0; t <= OUTRO_SECONDS; t += 0.04) record(c => drawOutro(c, t, { layer, now: t, still }));
+  for (let now = 0; now < 5; now += 0.1) record(c => drawOutro(c, OUTRO_SECONDS, { layer, now, still: false }));
 });
 
 test('the opening scene can be drawn at every moment, also without motion', () => {

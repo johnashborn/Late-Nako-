@@ -6,6 +6,7 @@ import { formatTime } from './leaderboard.js';
 import { KEYS, MAX_NAME, cleanName } from './name.js';
 import { PLACES } from './place.js';
 import { introCaption, ZOOM_FROM } from './intro.js';
+import { outroCaption } from './outro.js';
 
 // Everything here is built from numbers and fixed text, except player names, which are escaped.
 function idleHtml({ session: { settings: { difficulty } } }) {
@@ -44,7 +45,7 @@ function hudHtml({ hud, layout, run, ticks }) {
     <div class="route"><span>${LEVELS[layout.levelIndex].name}${hud.difficulty === 'extreme' ? ', Extreme' : ''}</span><div>${dots}</div></div><div class="player">${hud.name ? `<span>${escapeHtml(hud.name)}</span>` : ''}<time>${formatTime(ticks)}</time><b>₱${hud.stake}</b></div></div>${run.status === 'dead' ? `<div class="died" role="alert">${deathText(hud.lives)}</div>` : ''}`;
 }
 
-const introHtml = ({ intro, layout }) => `<div class="intro"><p role="status">${introCaption(intro.t, layout.levelIndex)}</p><small>Press jump to skip</small></div>`;
+const sceneHtml = caption => `<div class="intro"><p role="status">${caption}</p><small>Press jump to skip</small></div>`;
 
 function resultHtml({ session }) {
   const { title, detail } = resultText(session.result), won = session.result.prize > 0;
@@ -56,7 +57,7 @@ export function createUi(root) {
   let shown = '';
   return {
     update(view) {
-      let html = view.intro?.t < ZOOM_FROM ? introHtml(view) : view.run ? hudHtml(view) : view.session.phase === 'result' ? resultHtml(view) : !view.naming ? idleHtml(view) : view.naming.place === null ? nameHtml(view) : placeHtml(view);
+      let html = view.intro?.t < ZOOM_FROM ? sceneHtml(introCaption(view.intro.t, view.layout.levelIndex)) : view.run ? hudHtml(view) : view.outro && !view.outro.done ? sceneHtml(outroCaption(view.outro.t)) : view.session.phase === 'result' ? resultHtml(view) : !view.naming ? idleHtml(view) : view.naming.place === null ? nameHtml(view) : placeHtml(view);
       if (view.message) html += `<div class="message" role="alert">${view.message}</div>`;
       if (view.warning) html += `<div class="warning" role="alert">${view.warning}</div>`;
       if (html !== shown) root.innerHTML = shown = html;

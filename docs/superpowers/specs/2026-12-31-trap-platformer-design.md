@@ -29,6 +29,7 @@ A ridiculously hard trap platformer, similar in spirit to Trap Adventure, played
 - Music (owner, 2026-12-31), written for this game and played by code, with an on/off switch: one song for the title and one per place, faster on Extreme.
 - An opening scene of 5 to 10 seconds in which the student is late for school (owner, 2026-12-31). (call) It is 9 seconds, plays after the place is chosen, is not counted in the time, and jump skips it.
 - The scene leads into the chosen place without a cut (owner, 2026-12-31). (call) It is one continuous shot from the bedroom down the street and through that place's own entrance; then the camera pulls back until the picture is the first screen.
+- A closing scene when the player reaches the door: the student comes to class a little late and is scolded by the teacher (owner, 2026-12-31). (call) It is 10 seconds and jump skips it. The student blames the door for running away, but the door is back in its frame. The win is recorded before the scene, and the prize is shown after it, over the same classroom.
 - The student says three short lines in Bisaya in speech bubbles, without a voice: the owner tried the laptop's computer voice and rejected it (2026-12-31).
 - The main character looks like a Bohol Island State University student (owner). Uniform colours live in one theme file. (call) No official seal or logo, so a cash game does not appear endorsed by the school.
 

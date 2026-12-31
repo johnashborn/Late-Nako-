@@ -1,47 +1,22 @@
 import { UNIFORM as U } from './theme.js';
-
-const OUTLINE = '#141a2e', EDGE = 0.5;
+import { pen } from './pen.js';
 
 // Draws the student with their feet at (0, 0), about 17 units tall, facing right.
 // pose: { stride: radians, speed: 0..1, air: -1 rising | 0 grounded | 1 falling, time: seconds,
-//         squash: above 0 flattened by a landing, below 0 stretched by a jump }
+//         squash: above 0 flattened by a landing, below 0 stretched by a jump,
+//         mouth: 'open' to speak, 'frown' when sorry }
 export function drawStudent(ctx, pose) {
   const { speed, squash = 0 } = pose;
   ctx.save();
   ctx.scale(1 + squash, 1 - squash);
   ctx.rotate(speed * 0.1);
-  // Every shape is drawn twice: first a little larger in ink, which leaves one clean outline.
   figure(ctx, pose, true);
   figure(ctx, pose, false);
   ctx.restore();
 }
 
-function figure(ctx, { stride, speed, air, time }, ink) {
-  const grow = ink ? EDGE : 0;
-  const limb = (x1, y1, x2, y2, x3, y3, width, colour) => {
-    ctx.strokeStyle = ink ? OUTLINE : colour;
-    ctx.lineWidth = width + grow * 2;
-    ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.lineTo(x3, y3);
-    ctx.stroke();
-  };
-  const blob = (x, y, w, h, r, colour) => {
-    ctx.fillStyle = ink ? OUTLINE : colour;
-    ctx.beginPath();
-    ctx.roundRect(x - grow, y - grow, w + grow * 2, h + grow * 2, r === undefined ? 0 : r + grow);
-    ctx.fill();
-  };
-  const path = (colour, draw) => {
-    ctx.beginPath();
-    draw();
-    ctx.closePath();
-    if (ink) { ctx.strokeStyle = OUTLINE; ctx.lineWidth = EDGE * 2; ctx.lineJoin = 'round'; ctx.stroke(); }
-    ctx.fillStyle = ink ? OUTLINE : colour;
-    ctx.fill();
-  };
+function figure(ctx, { stride, speed, air, time, mouth }, ink) {
+  const { limb, blob, path } = pen(ctx, ink);
 
   const swing = air ? 0 : Math.sin(stride) * speed;
   const bob = air ? 0 : speed ? Math.abs(Math.cos(stride)) * 0.7 * speed : Math.sin(time * 3) * 0.2;
@@ -112,14 +87,15 @@ function figure(ctx, { stride, speed, air, time }, ink) {
   });
   if (!ink) {
     limb(-2.6, -16.4, -1.4, -17.6, 0.6, -17.6, 0.5, '#574540');
-    const blink = time % 3.4 < 0.12, worried = air > 0 || speed > 0.5;
+    const blink = time % 3.4 < 0.12, worried = air > 0 || speed > 0.5 || mouth;
     for (const [x, w] of [[0.4, 1.15], [2.35, 1]]) {
       blob(x, blink ? -13.2 : -14.2, w, blink ? 0.35 : 1.75, 0.5, '#1c1418');
       if (!blink) blob(x + w * 0.45, -13.95, 0.42, 0.5, 0.2, '#ffffff');
     }
     limb(0.3, worried ? -15 : -15.1, 0.9, worried ? -15.2 : -15.3, 1.5, worried ? -15.4 : -15.2, 0.4, U.hair);
     limb(2.3, worried ? -15.4 : -15.2, 2.8, worried ? -15.3 : -15.3, 3.3, worried ? -15 : -15.1, 0.4, U.hair);
-    if (air || speed > 0.5) { blob(1.4, -12.1, 1.3, air ? 1.2 : 0.8, 0.5, '#5a2a22'); blob(1.6, -11.7 + (air ? 0.3 : 0), 0.9, 0.4, 0.2, '#e07a6b'); }
+    if (mouth === 'frown') limb(1, -11.4, 1.7, -11.8, 2.4, -11.4, 0.45, '#5a2a22');
+    else if (air || speed > 0.5 || mouth) { const wide = air || mouth; blob(1.4, -12.1, 1.3, wide ? 1.2 : 0.8, 0.5, '#5a2a22'); blob(1.6, -11.7 + (wide ? 0.3 : 0), 0.9, 0.4, 0.2, '#e07a6b'); }
     else limb(1, -11.9, 1.7, -11.5, 2.4, -11.9, 0.45, '#5a2a22');
   }
   ctx.restore();

@@ -9,6 +9,7 @@ import { createUi } from './ui.js';
 import { createAudio } from './audio.js';
 import { trackFor } from './music.js';
 import { startIntro, stepIntro } from './intro.js';
+import { startOutro, stepOutro } from './outro.js';
 import { openOperator } from './operator.js';
 import { download } from './dashboard.js';
 
@@ -24,6 +25,7 @@ function boot() {
   const UNSAVED = 'Old records are damaged. Press F2 to download them before playing.';
   let warning = null, notice = null, message = null, padInUse = null, jumpReleased = false;
   let intro = null; // the opening scene, between choosing a place and the first screen
+  let outro = null; // the classroom, from reaching the door until the result is cleared
   let naming = null; // { stake, pad, place } while a paid player chooses; place is null until the name is done
 
   const store = openStore(localStorage, Date.now());
@@ -40,6 +42,8 @@ function boot() {
     now: () => Date.now(),
     newSeed: () => crypto.getRandomValues(new Uint32Array(1))[0],
     onEvents(events, run, layout) {
+      // The win is already saved. The fanfare waits for the prize, after the scene.
+      if (events.includes('win')) { outro = startOutro(game.session.ledger.at(-1).level ?? 0); return; }
       events.forEach(audio.play);
       if (run) renderer.emit(events, run, layout);
     },
@@ -151,13 +155,18 @@ function boot() {
       intro = stepIntro(intro, Math.max(0, time - last) / 1000, input.jump);
       if (intro.done) { intro = null; game.resume(); } else intro.sounds.forEach(name => audio.play(name));
     }
+    if (game.session.phase !== 'result') outro = null;
+    if (outro && !outro.done && operatorRoot.hidden) {
+      outro = stepOutro(outro, Math.max(0, time - last) / 1000, input.jump);
+      if (outro.done) audio.play('win'); else outro.sounds.forEach(name => audio.play(name));
+    }
 
     const step = advance(accumulatorMs, Math.max(0, time - last));
     last = time;
     accumulatorMs = step.accumulatorMs;
     if (!message && !intro) for (let i = 0; i < step.ticks; i++) game.tick(input);
 
-    const view = { intro, session: game.session, layout: game.layout, run: game.run, hud: game.hud, ticks: game.ticks, naming, place: naming && naming.place !== null ? levelOf(naming.place) : null, message, warning: warning ?? notice };
+    const view = { intro, outro, session: game.session, layout: game.layout, run: game.run, hud: game.hud, ticks: game.ticks, naming, place: naming && naming.place !== null ? levelOf(naming.place) : null, message, warning: warning ?? notice };
     renderer.draw(view);
     ui.update(view);
     const { music, difficulty } = game.session.settings;

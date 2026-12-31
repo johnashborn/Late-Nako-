@@ -29,6 +29,8 @@ After F8 or F9, the player enters a name of up to 12 letters, then picks a place
 
 Every game opens with a 9-second scene: the student wakes up late, runs down the street and arrives at the chosen place, where the game begins. Jump skips it, and the clock starts after it.
 
+A player who reaches the door gets a 10-second scene too: the student arrives at 8:05, the teacher scolds them, and then the prize appears. The win is saved before the scene starts, so skipping it with jump, refreshing or losing power never costs a prize.
+
 - **Wrong key?** Press the other one while the name or place screen is open. The name stays.
 - **Player changed their mind?** Press F7 or Esc on the name or place screen. Nothing is recorded.
 
@@ -131,4 +133,4 @@ The app is `tools/LateNaKo.cs`: a small program that carries `index.html` and `s
 
 Run `npm test` (needs Node 20 or newer, nothing to install). The tests prove every trap version can be beaten. After editing a level, `node tools/report.js 1` shows solver results for level 1. After editing an Extreme screen, run `node tools/prove.js`: it finds a new winning route for whatever changed, for a player who needs 3 pixels to spare, and the tests replay the saved routes.
 
-The songs are plain data in `src/music.js`, and the opening scene is in `src/intro.js` (timing and what the student says) and `src/intro-scene.js` (pictures).
+The songs are plain data in `src/music.js`, and the opening scene is in `src/intro.js` (timing and what the student says) and `src/intro-scene.js` (pictures). The classroom scene is in `src/outro.js` and `src/outro-scene.js`, in the same way.

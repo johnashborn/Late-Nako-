@@ -9,6 +9,8 @@ import { drawSpikes, drawRuler, drawDoor, looseBlock } from './props.js';
 import { drawBird, drawBoulder, drawBell, drawField, drawBlink } from './hazards.js';
 import { drawIntro } from './intro-scene.js';
 import { ZOOM_FROM, zoomAt } from './intro.js';
+import { drawOutro } from './outro-scene.js';
+import { OUTRO_SECONDS, INSIDE } from './outro.js';
 import { drawStudent } from './character.js';
 import { tileView, trapView } from './view.js';
 
@@ -29,7 +31,7 @@ function paintVignette(c, colour) {
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const cache = new Map();
-  let scale = 1, ox = 0, oy = 0, particles = [], shake = 0, stride = 0, facing = 1, squash = 0, clock = 0, nextDust = 0;
+  let scale = 1, ox = 0, oy = 0, particles = [], shake = 0, stride = 0, facing = 1, squash = 0, clock = 0, nextDust = 0, atSchool = false;
   let track = { seg: null, doorX: 0, doorY: 0 }, last = performance.now();
 
   function resize() {
@@ -77,7 +79,13 @@ export function createRenderer(canvas) {
     }
   }
 
-  const before = document.createElement('canvas'); // Used by the opening scene.
+  // A copy of the picture on screen, for scenes that grow out of it.
+  const before = document.createElement('canvas');
+  function keepPicture() {
+    if (before.width !== canvas.width || before.height !== canvas.height) { before.width = canvas.width; before.height = canvas.height; }
+    before.getContext('2d').drawImage(canvas, 0, 0);
+    return before.getContext('2d');
+  }
   // One soft dust puff, stretched and faded for every use.
   const puff = document.createElement('canvas');
   puff.width = puff.height = 48;
@@ -229,12 +237,7 @@ export function createRenderer(canvas) {
     const p = view.run.seg.player, x = p.x + PLAYER_W / 2, feet = p.y + PLAYER_H, zoom = zoomAt(REDUCED ? Infinity : t, x, feet);
     // The picture the camera stopped on fades out over the first screen, so grass and traps do not pop in.
     const old = REDUCED ? 0 : 1 - (t - ZOOM_FROM) / 0.4;
-    if (old > 0) {
-      const c = before.getContext('2d');
-      if (before.width !== canvas.width || before.height !== canvas.height) { before.width = canvas.width; before.height = canvas.height; }
-      c.drawImage(canvas, 0, 0);
-      c.drawImage(ground, ox, oy, W * scale, H * scale);
-    }
+    if (old > 0) keepPicture().drawImage(ground, ox, oy, W * scale, H * scale);
     ctx.save();
     ctx.translate(zoom.x, zoom.y);
     ctx.scale(zoom.size, zoom.size);
@@ -253,6 +256,26 @@ export function createRenderer(canvas) {
       drawStudent(ctx, { stride: 0, speed: 0, air: 0, time });
     }
     ctx.restore();
+  }
+
+  // The classroom. The camera goes in through the door that the student has just reached.
+  function ending(outro, time) {
+    const t = outro.done ? OUTRO_SECONDS : outro.t, inside = REDUCED || t >= INSIDE;
+    if (inside) drawOutro(ctx, t, { layer, now: time, still: REDUCED });
+    else {
+      const k = (t / INSIDE) ** 2, x = (track.doorX ?? W / 2 - 8) + 8, y = track.doorY + 18;
+      ctx.save();
+      ctx.translate(x + (W / 2 - x) * k, y + (H / 2 - y) * k);
+      ctx.scale(1 + k * 13, 1 + k * 13);
+      ctx.drawImage(before, -ox / scale - x, -oy / scale - y, canvas.width / scale, canvas.height / scale);
+      ctx.restore();
+    }
+    const light = REDUCED ? 0 : inside ? 1 - (t - INSIDE) / 0.4 : (t / INSIDE - 0.4) / 0.6;
+    if (light <= 0) return;
+    ctx.globalAlpha = light;
+    ctx.fillStyle = '#fff1d2';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
   }
 
   function drawParticles(dt) {
@@ -287,7 +310,9 @@ export function createRenderer(canvas) {
   function draw(view) {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000), time = now / 1000;
     last = now;
-    const level = view.layout?.levelIndex ?? view.place ?? Math.floor(time / 9) % PALETTES.length;
+    if (view.outro && !atSchool) { keepPicture(); particles = []; shake = 0; }
+    atSchool = Boolean(view.outro);
+    const level = view.layout?.levelIndex ?? view.outro?.level ?? view.place ?? Math.floor(time / 9) % PALETTES.length;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PALETTES[level].body[1];
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -310,6 +335,7 @@ export function createRenderer(canvas) {
     const ground = () => layer(`i${level}`, c => paintTerrain(c, IDLE_ROWS, level));
     if (view.intro) opening(view, level, ground(), time);
     else if (view.run) world(view, time, view.message ? 0 : dt);
+    else if (view.outro) ending(view.outro, time);
     else {
       ctx.fillStyle = 'rgba(8,10,28,.32)';
       ctx.drawImage(ground(), 0, 0, W, H);
